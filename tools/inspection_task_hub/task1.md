@@ -1354,9 +1354,30 @@ repeat:
 - D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
 
 ## 日志提取
-将 rk 下 /tmp/robot_log_20261016_115800.tar.gz 提取到本地 ~/jazzy_ws/src 下
+进RK3588    0.3.3 版本：
+```
+ssh robot@192.168.168.168    密码：bot  
+```
+抓日志命令： 
+输入
+```
+sudo bash /opt/runtime/bin/get_robot_log.sh
+```
+抓好后，把日志压缩包拷贝出来就行。
+
+将 rk 下 /tmp/robot_log_20261019_183510.tar.gz 提取到本地 ~/jazzy_ws/src 下
 - D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
 - rk: ssh robot@192.168.168.168(密码: bot, 需要经过 D1M-B 跳转)
+- 不用解压
+- 告诉我命令
+
+```bash
+sshpass -p bot scp \
+  -o StrictHostKeyChecking=accept-new \
+  -o 'ProxyCommand=sshpass -p cat ssh -o StrictHostKeyChecking=accept-new -p 20004 -W %h:%p cat@47.99.202.196' \
+  robot@192.168.168.168:/tmp/robot_log_20261019_185851.tar.gz \
+  ~/jazzy_ws/src
+```
 
 
 ## "退出充电"独立任务
@@ -1526,3 +1547,104 @@ error: --interface-underlay is required when building algor_ws
 
 6. 在 D1M-B 上"manage_inspection_services.sh restart navigation"经常需要等待很久，这符合预期吗？请评估。
 - D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+7. charging_pile_connected_ 这个状态是否是从 @/home/jazzy/drive_ws/tmp/RobotSDK-0.2.1 中获取(有相应说明吗)
+
+## 导航、巡检服务 stop restart 较慢的问题
+请你完成刚才各模块修改，本地 stage all 后，每个模块提交一个新 commit, 都是 "fix: 退出机制." ，完成 origin 推送后
+- 如果 zenoh 相关中间件还未创建远程仓库，先推送到 github ggbond-control 组织(private)，我的 github 密钥
+```
+
+```
+在 D1M-B 上拉取并每单个串行编译，类似
+```
+colcon build --packages-select inspection_task_hub --cmake-args -DCMAKE_BUILD_TYPE=Release -Wno-dev -DCMAKE_EXPORT_COMPILE_COMMANDS=1 --symlink-install
+```
+如需重新安装相关服务，请重新安装
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+1. D1M-B 的 zenoh_ws 下的自编译中间件除了你刚才的修改外，还有我之前的修改，请同步到本地
+
+2. @/home/jazzy/zenoh_ws/src/rmw_zenoh 需要推送到 github 远程(我已经 commit)，我的 github 密钥
+```
+
+```
+
+问题:
+D1M-B 上出现
+```
+(D1M-B) inspection_platform_bridge git:(dev) ✗ git pull
+更新 e2b1713..d3b64be
+error: 工作区中下列未跟踪的文件将会因为合并操作而被覆盖：
+	test/test_node_shutdown.py
+请在合并前移动或删除。
+正在中止
+(D1M-B) inspection_platform_bridge git:(dev) ✗ rm test/shutdown_test.py
+rm: 无法删除 'test/shutdown_test.py': 没有那个文件或目录
+```
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+
+## 充电桩
+D1M-B 当前在充电桩上充电，请测试 charging_pile_connected_ 这个字段是否符合预期
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+我在 D1M-B 上测试发现更改
+inspection_bringup/config/models/d1m/navigation/faster_lio/airy.yaml
+会报错，请分析
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+问题:
+1. D1M-B mqtt 推送海康云台视频流，平台无法显示，请对照实机配置读取是否有问题
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+2. D1M-B mqtt 推送海康云台视频流地址以前是 @/home/jazzy/task_ws/src/inspection_bringup/store/d1m_zenoh/system_d1m.yaml，是不是新 config 没有写正确
+
+3. D1M-B 如何持续监控测试 charging_pile_connected_ 这个字段
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+```
+sudo python3 /home/cat/Workspace/driver_ws/src/nav_bridge/d1_max/charging/charging_pile_monitor.py | tee ~/tmp/charging_pile_monitor.log
+```
+
+4. D1M-B mqtt 推送海康云台视频流失败，是否是因为登录失败
+```
+10月 19 17:55:12 ZN run_inspection_system.sh[1550]: [nice-2] [1792403712.310224318] [WARN] [gimbal_stub_node]: 海康设备登录失败: NET_DVR_Login_V40 failed, error code: 7
+```
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+5. 但在 @/home/jazzy/task_ws/src/inspection_bringup/store/d1m_zenoh/system_d1m.yaml 中是
+```
+media_upload:
+  local_http_public_base_url: "http://192.168.168.111:18081"
+```
+@/home/jazzy/task_ws/src/inspection_bringup/config/models/d1m/system.yaml 中没有体现阿，D1M-B 是不是这个问题导致无法推送视频流
+
+6. D1M-B 刚才接收任务后，出现，是否是 restart 有问题
+```
+Error(code=-1, msg=Failed to start route because runtime topology is invalid: Ambiguous providers for action multi_map_navigate_to_pose: found 2 providers)
+```
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+7. D1M-B 上显示，请排查
+```
+10月 19 18:22:34 ZN run_inspection_system.sh[20405]: [stdbuf-9] 2026-10-19T10:22:34.341779Z  WARN net-14 ThreadId(38) zenoh::net::routing::dispatcher::interests: Face{28, a2adceb38aa364bd4b014e0980b52dc5}:143 Didn't receive DeclareFinal for interest Face{0, 5c22c0cbe9a1fac0d977d6d0d0c91d1d}:147: Timeout(10s)!
+```
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+## tag 提交
+我本地(drive_ws nav_t_ws task_ws)的这些模块，只要是今天有 commit 提交的，
+1. 先将 main/master/jazzy 合并 dev/jazzy_dev 的最新提交(使用 git merge) (有的模块只有 main/master/jazzy 主分支)
+2. 给合并后 main/master/jazzy 主分支最新 commit 打上 tag "v0.3.2"(tag 说明 "261019 guquan")，并推送 origin 远程
+
+## 二进制文件提取问题
+我本地的 drive_ws nav_t_ws task_ws 等模块均在 D1M-B ARM64 板卡上部署(轮足机器人)
+- colcon release 模式编译好的这些可执行文件、库能否在另一块板卡通用
+- 对于这些可执行文件、库，我该如何备份？(代码均在云端有同步)
+- 如果可执行文件等具备可移植性，那么在另一块已移植板卡上 colcon build 是否要完全重新编译？
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+
+问题:
+1. 地图、图片等数据不需要备份，只要
+- D1M-B: ssh cat@47.99.202.196 -p 20004(密码: cat)
+- nx 主机(需通过  D1M-B 主机跳转): ssh robot@192.168.168.100(密码: 1)
+- bot 主机(需通过 D1M-B 主机跳转): ssh robot@192.168.168.168(密码: bot)
