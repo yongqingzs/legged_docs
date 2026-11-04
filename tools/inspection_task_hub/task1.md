@@ -1377,6 +1377,12 @@ sshpass -p bot scp \
   -o 'ProxyCommand=sshpass -p cat ssh -o StrictHostKeyChecking=accept-new -p 20004 -W %h:%p cat@47.99.202.196' \
   robot@192.168.168.168:/tmp/robot_log_20261019_185851.tar.gz \
   ~/jazzy_ws/src
+
+sshpass -p bot scp \
+  -o StrictHostKeyChecking=accept-new \
+  -o 'ProxyCommand=sshpass -p cat ssh -o StrictHostKeyChecking=accept-new -p 20007 -W %h:%p cat@121.41.75.74' \
+  robot@192.168.168.168:/tmp/robot_log_20261103_163844.tar.gz \
+  ~/jazzy_ws/src
 ```
 
 

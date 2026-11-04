@@ -37,6 +37,7 @@ ssh -N -p 20004 \
 # ssh cat@121.41.75.74 -p 20007
 ssh -N -p 20007 \
   -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 \
   -o ServerAliveCountMax=3 \
   -R 127.0.0.1:17897:127.0.0.1:7897 \
   cat@121.41.75.74

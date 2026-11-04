@@ -390,3 +390,137 @@ Error(code=-1, msg=map metadata not found in index for map code: VY0XOAF)
 我本地(drive_ws task_ws nav_t_ws)的这些模块，只要是今天或晚于最新 tag 有 commit 提交的(需要先检查是否和远程一致，如果远程更新则需先拉取 dev)，
 1. 先将 main/master/jazzy 合并 dev/jazzy_dev 的最新提交(使用 git merge) (有的模块只有 main/master/jazzy 主分支)
 2. 给合并后 main/master/jazzy 主分支最新 commit 打上 tag "v0.3.5"(tag 说明 "261027 总体安全停车门控; 新的重定位平台下发机制.")，并推送 origin 远程
+
+
+问题:
+1. D1M-B 成功退出充电，本来期望进入导航，但显示
+```
+10月 27 16:02:23 ZN run_navigation.sh[96368]: [navigation_supervisor-1] [d1_max_nav_bridge_node-1] [D1 charge] undock wait pending: success_seq=220 min_seq=199 pile_bluetooth_connected=1 charging=0 basic_age_ms=0 basic_after_wait=1 task_type=5 task_status=3
+```
+请分析
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+
+2. 刚刚 D1M-B 实机充电成功，但 system 模块出现 "10月 27 18:12:30 ZN run_inspection_system.sh[91447]: [stdbuf-1] [1793095950.676862347] [ERROR] [task_hub_node]: 充电执行器返回失败"，请分析原因
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+
+## D1M-B mqtt 连接问题
+D1M-B 已经连接了 mqtt("/home/cat/Workspace/task_ws/src/inspection_bringup/scripts/manage_inspection_services.sh logs system")，但是平台说没有收到 mqtt 消息(理论持续上报，地址应该正确，平台也能看到设备连上)，请分析
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+
+问题:
+1. D1M-B 刚才下发任务，但是 navigation log 一直刷一些 WARN，任务没有执行，请分析
+
+## bringup 控制"安全停车"参数问题
+"安全停车"相关参数有哪些，能否像 navigation 其他模块一样由 inspection_bringup 统一控制。请分析落地方案。
+
+问题:
+1. D1M-B 上的 nx-net-proxy.service 服务是正常运行的，但是 D1M-A 上的同样服务运行似乎有问题，请确认
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+
+
+## D1M-B 的局部避障
+local_planner 有 turn_perferred 模式(针对轮足式机器狗，减少横向移动，因为轮足式机器狗横向移动容易降速，但横向移动能大幅提升避障性能)，不过避障主要还是依赖横向移动(这是符合期望的，因为当初为了防止 turn_perferred 相比 omni 一次更改过大)，实机测试 turn_perferred 模式有效，但发现如下问题:
+1. D1_MAX(或别的轮足式机器狗)一般需要速度在 1m/s 以下，横向移动才真正生效(底层运控防止翻车)
+2. 问题1 导致一种现象，D1_MAX 遇到障碍物，必须先移动到障碍物前较近距离，横向速度控制才生效(较近距离才避障)
+3. 其实较远距离时(2 m等)先调用转向角提前避障比较合理
+请分析，是否有合理方案(不要是那种专有修改，要泛用、落地性强)
+
+问题:
+1. 切换 D1M-B 上的 local_planner 至 turn_feasible 分支(需要先从远程拉取)
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+```
+cd ~/Workspace/algor_ws/src/local_planner
+git remote set-branches --add origin turn_feasible
+git -c credential.helper= fetch origin
+git switch --track origin/turn_feasible
+git status --short --branch
+```
+
+2. 我在 D1M-B 的 inspection_bringup robot.yaml 设置了 feasible，但显示
+```
+10月 29 11:32:48 ZN run_navigation.sh[32189]: [ERROR] [launch]: Caught exception in launch (see debug for traceback): /home/cat/Workspace/task_ws/src/inspection_bringup/config: local_planner.parameters requires a managed ${INSPECTION_CONFIG_DIR}/navigation/ or models/ file; standalone paths use complete files
+```
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+请分析
+3. 或者我在 robot.yaml 里修改
+```
+pathFollower:
+  ros__parameters:
+    tracking_mode: "turn_preferred"  # 普通纠偏优先使用航向
+```
+等配置，是否可行
+
+4. 你可以查看 D1M-B 上 turn_feasible(最新) 的实机表现(当前正在运行导航)，录制数据或其他你擅长的方式(但注意不要录制/订阅 /tf 相关消息，会导致崩溃)，也许可以录制数据传输到本地查看(端侧运算资源紧张，不过看你自己)。请查看。
+
+5. D1M-B 上的 faster_slam 已经更新到最新，我在重新运行导航。请继续观测 D1M-B feasible 的表现(你的修复是否有效)。另外，我发现之前避障没有太大问题，但出现:
+- 前方或周围没有障碍物，但 D1M-B 却以低速运行。
+请继续查看分析。
+
+6. 你可以查看 D1M-B 的历史日志，导航运行过程中一直高频打印 RTK 相关日志，我希望不要这么频繁。导航栈我本地也有 @/home/jazzy/nav_t_ws。请先本地修改。
+
+7. 已经在 D1M-B 上更新最新 local_planner-turn_feasible（），我在运行导航，请查看其避障、跟踪、转向等是否符合期望
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+
+## 提交 "turn_feasible" tag
+我本地(drive_ws task_ws nav_t_ws)的这些模块，只要是今天或晚于最新 tag 有 commit 提交的(需要先检查是否和远程一致，如果远程更新则需先拉取 dev)，
+1. 先将 main/master/jazzy 合并 dev/jazzy_dev 的最新提交(使用 git merge) (有的模块只有 main/master/jazzy 主分支)
+2. 给合并后 main/master/jazzy 主分支最新 commit 打上 tag "v0.3.6"(tag 说明 "261030 turn_feasible 模式, 对轮足高速被禁止横向移动有更好的支持.")，并推送 origin 远程
+
+
+## FHZN-C 导航问题
+我发现 X30-C 板卡上导航服务刚才出现卡住不动(不去下一个点)，并且频繁刷
+```
+10月 31 14:27:14 lubancat run_navigation.sh[1553]: [navigation_supervisor-1] [localPlanner-1] [1793428034.307120916] [WARN] [localPlanner]: Localization, odometry or terrain unavailable/stale; publishing empty local path.
+```
+请分析原因，说明:
+1. 分为两个模块: task navigation，分别在两个相连的不同板卡上，FHZN-C 负责任务调度，X30-C 负责导航；需要先连接 FHZN-C 板卡，才能跳转 X30-C 板卡
+2. FHZN-C: ssh cat@121.41.75.74 -p 20011（密码: cat）
+3. X30-C: ssh cat@192.168.2.99（密码: cat）
+
+
+## 跟随方案问题
+1. 这是我领导根据甲方需求他自己出的方案，但有些应该是存在问题的(或者不切实际)。凡是存在问题或市面上缺乏相关技术的内容，你都指出来。
+
+
+## 切换 gait 步态方案
+task_ws drive_ws nav_t_ws 是我们整套导航栈，当前 local_planner 会在接近目标点附近时切换 gait(L_WALK) 步态进行微调。但是实际情况中，很多任务点(比如该点只挂载"步态切换"任务)，就只用到达点位附近，也不需要 yaw 角对齐。之前似乎做过，请确认是否满足要求。另外还需要确认 mqtt 下发(云端平台下发)的接口更改的方案。请分析。
+
+问题:
+之前的"GPS 点处理对齐"实现可以删除，我的想法是:
+1. 三种模式(不分所谓的 GPS、SLAM 模式):
+- "精对齐": 正常的到点对齐方式
+- "粗对齐": 到点附近对齐，但对齐要求都降低，且不切换模式
+- "不对齐 yaw": 到点附近对齐，但对齐要求降低，且不切换模式、不对齐 yaw 角
+2. 速度上限切换接口(改变导航的速度上限):
+- 可以切换 local_planner 的速度上限，比如 0.5m/s, 1m/s, 2m/s 等
+请分析方案
+
+问题:
+1. 涉及修改的各模块都暂存提交，并且 commit(注意都要在 dev 分支，有的模块没有 dev 分支就不用管), commit 说明均如下: 
+"feat: 增加速度上限切换和不同对齐模式."，完成后均提交远程 origin。
+涉及修改的各模块都暂存提交，并且 commit(注意都要在 dev 分支，有的模块没有 dev 分支就不用管), commit 说明均如下: 
+"feat: 增加速度上限切换和不同对齐模式."，完成后均提交远程 origin。
+
+说明:
+```
+config/camera_params.yaml
+config/stub_params.yaml
+```
+```
+hk_device_address: "192.168.168.64"
+```
+
+问题:
+1. 请修改 D1M-B 上的 robot.yaml 三种对齐模式的配置，让粗对齐是 0.3 m、0.3 弧度；不对齐是 0.5 m; 其他参数不要改
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+
+
+## 增加全局规划策略
+nav_t_ws 是我们使用的导航技术栈，smac_straight_planner 是我们使用的全局规划器。考虑到实际工业/电网巡检，我想增加一种全局规划模式，说明如下:
+1. 这种模式正常只在到达目标点后，进行重规划
+2. 这种模式在路径被持续阻塞后，进行重规划
+请客观分析这种模式是否合理(不要主观倾向我，从实际落地性、可用性分析)，你觉得是否添加？
+
+问题:
+1. 刚才修改的各个模块都暂存，并且提交一个 git commit，说明都是"feat: 添加事件触发全局规划模式."，然后上传 origin.
