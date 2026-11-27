@@ -42,12 +42,29 @@ ssh -N -p 20007 \
   -R 127.0.0.1:17897:127.0.0.1:7897 \
   cat@121.41.75.74
 
+# ZJUAP
 ssh -N \
   -o ExitOnForwardFailure=yes \
   -o ServerAliveInterval=30 \
   -o ServerAliveCountMax=3 \
   -R 127.0.0.1:17897:127.0.0.1:7897 \
   cat@172.1.4.146
+
+# FHZN-C
+ssh -N -p 20007 \
+  -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  -R 127.0.0.1:17897:127.0.0.1:7897 \
+  cat@121.41.75.74
+
+# X30-C
+ssh -N -J cat@121.41.75.74:20011 \
+  -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  -R 127.0.0.1:17897:127.0.0.1:7897 \
+  cat@192.168.2.99
 ```
 
 首次连接时核对 SSH 主机指纹并输入板卡密码。本次连接观察到的 ED25519 指纹为 `SHA256:sEdagxFk+nIxpuxPQYSX+9OpQQuzGaqDLxwkf75sSng`；应以可信渠道确认的板卡指纹为准。连接成功后命令会一直占用终端且通常没有输出，这是正常现象。保持该终端、本机网络和 Clash Verge 运行；按 `Ctrl+C` 可关闭隧道。SSH 断开后，重新执行本步骤即可。

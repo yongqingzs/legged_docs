@@ -956,7 +956,7 @@ global_blockage_replan 似乎未接入 inspection_bringup，请评估接入其�
 请客观分析我需求的合理性和可落地性。如果可行，方案如何，需要涉及哪些模块(和我说方案时简单直白描述并举例就行)
 
 ## stack2
-@/home/jazzy/nav_ws/src/whole/Odin-Nav-Stack2 是一个新的导航栈，@/home/jazzy/nav_t_ws/src 是我当前使用的导航栈，请分析 Stack2 对我当前导航栈有什么借鉴价值和改进方向
+@/home/jazzy/nav_ws/src/whole/Odin-Nav-Stack2 是一个新的导航栈，@/home/jazzy/nav_t_ws/src 是我当前使用的导航栈，请分析 Stack2 对我当前导航栈有什么借鉴价值和改进方向(不要为了借鉴而借鉴，要有确实的改进方向的)
 
 ## bringup device_status.json
 D1M-A 上 inspection_platform_bridge 的 device_status.json 在 inspection_bringup 的 commit: "feat: 合并device_status.json到system.yaml" 后期望归 bringup 管理，但 /home/cat/Workspace/task_ws/src/inspection_platform_bridge/tmp/device_status_1120.json 是之前配置的备份。我不确定 bringup 当前如何使得 device_status 生效。请分析。
@@ -1107,3 +1107,443 @@ inspection_bringup 是我端侧任务、导航模块的总管理项目(你现在
   }
 }
 ```
+
+
+## rtk 账号逻辑
+当前 slam 读取 rtk 的账号和使用的逻辑是什么，如果在 inspection_bringup 的 robot.yaml 里这么设置
+```
+slam:
+  parameters:
+    laser_mapping:
+      ros__parameters:
+        rtk:
+          enable: false
+```
+其还会读取 rtk 账号吗？请通俗易懂描述。
+
+
+| rtk.enable | gnss.ntrip | 结果 |
+|---|---|---|
+| false | 任意值 | SLAM 不使用 RTK，本套 bringup 不启动账号客户端 |
+| true | false | SLAM 接收 RTK 数据，本机不登录账号 |
+| true | true | SLAM 接收 RTK 数据；启动 GNSS 模块时，同时启动账号客户端 |
+
+
+## 重规划和巡检点被封堵的联合问题
+这是我当前导航栈 @/home/jazzy/nav_t_ws/src，当前全局具备重规划能力，但是我想到一个问题:
+1. 封堵正好在下一个导航点上
+会不会造成死锁现象
+
+我的疑问是:
+1. 启用重规划功能
+2. B 点正好被封堵住，原全局路径无法到达 B 点，进行了一次重规划
+3. 机器人他接受重规划结果(重规划成功)，尝试换路径到达 B 点
+这个重规划是否成功是通过最终到达 B 点成功判定，还是只要生成重规划路径成功就判定
+
+好，那么刚才那种情况，实际上不是已经重规划成功了一次了吗，接下来会如何动作(重规划第二次吗)
+
+问题:
+1. 帮我将 D1M-A 上 inspection_bringup inspection_platform_bridge 拉取远程 dev-localization-interaction 分支，并切换:
+- D1M-A: ssh cat@172.1.4.146(密码: cat)
+- 拉取前 "export http_proxy=http://127.0.0.1:17897
+export https_proxy=http://127.0.0.1:17897"
+
+2. 端侧 D1M-A 上刚才下发导航任务，切换登阶模式上楼梯，上一半卡在楼梯中间了，请查看分析原因
+- D1M-A: ssh cat@172.1.4.146(密码: cat)
+
+3. ~/nav_t_ws/src 是我使用的导航栈，当前 gridmapper 是如何处理"上楼梯"的
+
+4. ~/nav_t_ws/src 是我使用的导航栈，/home/jazzy/jazzy_ws/src/变电站电缆盖板导航避障-浙江飞航智能科技.docx 是一份申请项目的文档，里面关于导航的描述是否正确，是否需要修改(不能太详细，防止技术泄漏)，请分析并用通俗易懂的话和我表述
+
+## 倒车出库
+~/nav_t_ws/src 是我使用的导航栈，~/task_ws/src 是我使用任务调度、传感器、平台数据中转相关，当前导航可以在盖板(在盖板上划分电子围栏)上运行而不脱足(比赛要求)。但遇到一个问题:
+1. 有些盖板没有转身的余地，只能倒车出去
+2. 我希望建立一个"倒车"动作，相当于狗倒着出去，到稍微开阔的区域再恢复
+3. 形式类似"速度限制"动作
+请分析需求，阐述方案(简单直白、通俗易懂说明)
+
+## stack2 全局规划
+@/home/jazzy/nav_ws/src/whole/Odin-Nav-Stack2 是一个新的导航栈，@/home/jazzy/nav_t_ws/src 是我当前使用的导航栈。说明:
+1. Stack2 的全局规划能看到局部障碍
+2. nav_t_ws 的全局规划再不被持续封堵时不看局部障碍
+这两种方式是否具有合理性，哪种方式更合理。我觉得 nav_t_ws 的方式也合理？客观分析，并简单直白和我描述。
+
+
+## 速度平滑器
+~/nav_ws/src/nav2/navigation2 是 nav2 官方导航栈，nav2_velocity_smoother 等是平滑相关。~/nav_t_ws/src 是我当前使用的导航栈。问题:
+1. 我当前的导航栈是否有类似的平滑实现
+2. 你觉得是否要引入平滑相关的功能(再不影响现有功能、避障性能的基础下)
+3. 平滑有什么好处，举例说明
+请客观分析，并用通俗易懂、简单直白的语言和我描述
+
+
+## nav2 调校指南
+这是 nav2 官方建议的调校指南 https://docs.nav2.org/jazzy/configuration_and_development/tuning_guide/#tuning-guide；这是我当前使用的导航栈 @~/nav_t_ws/src。说明:
+1. 请分点简要介绍一下 tuning_guide 的内容
+2. 请指出其对我们当前导航栈有哪些指导意义
+通俗易懂说明
+
+
+## 平台下发导航任务
+~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈。说明:
+1. 平台现在可以下发一个导航任务
+2. 有种情况: 机器人在第三张地图被停止导航，平台再下发导航任务，导航是否支持？有哪些限制？
+请分析。并通俗易懂描述。
+
+
+## D1M-A 下楼梯前，卡在楼梯前
+D1M-A 刚才下发导航任务，上楼梯后，在二楼运行，卡在一半，请分析
+- D1M-A: ssh cat@172.1.4.146(密码: cat)
+- 卡住后我用遥控器接管了
+
+## localization_state=unavailable 严苛
+~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈，当前上报 "localization_state=unavailable"似乎太严苛了，请分析几个 localization_state 的出现范围。
+
+问题:
+1. 卡进静态图里后，无法启动新导航任务
+
+
+问题:
+1. 运行多楼层导航任务，机器狗运行到二楼。因为一些情况，人手动遥控狗到一楼，但这时导航模块依旧记录的是二楼。这时平台下发新的导航任务，因为定位没有发散，所以没有重启导航，但是由于楼层不匹配，会直接失败。请分析。说明:
+- ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+- inspection_bringup 总体模块控制
+
+问题:
+1. 将 ~/task_ws/src 下的 inspection_bringup inspection_platform_bridge 的 dev-localization-interaction 分支合并进 dev(尽量不要产生新提交)，并提交远程 origin
+
+2. D1M-A 上的导航模块有 "global_blockage_replan: true" 全局重规划功能。但是我刚才实际测试发现，至少有一次重规划失败(最后一次失败，导致狗停着不动)。请查看日志分析。
+- D1M-A: ssh cat@172.1.4.146(密码: cat)
+
+3. 好的，请尝试第一项，说明:
+- 修改前先将相关模块拉取 origin 最新 dev-global-replan 分支(远程应该都有)，再让 dev-global-replan 合并 dev 最新提交，切换到 dev-global-replan 分支进行修改
+- 你可以开 codex 一个子 session/sub agent(也是 6.2-sol high)去完成该工作
+
+4. 我刚才给 D1M-A(已经更新你的提交) 在通道处封堵住，时间应该比较久了，但依旧没有重规划 
+
+5. 当前导航栈有全局重规划功能 "global_blockage_replan: true"，但当前持续封堵后在全局设置障碍有问题(很容易出现告警格离狗的规划起点很近，正好压到起步轮廓)，multi_map_nav_ros2 的暂存区里是我当前尝试的修改，但是失败了
+- ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+- inspection_bringup 总体模块控制
+你有无更好的方案，确保其不会出现重规划成功，但是直接进入 cost=254 无法执行的情况。
+
+6. D1M-A 下发导航模块，有一个逻辑是如果在充电桩上，会先调用 sdk 退出充电桩再进入下一步，这个逻辑没有问题，但遇到新情况:
+- 机器狗在充电桩上，但是遥控器接管中
+- SDK 会调用失败，合理
+- 但下次下发要等待很久
+
+7. D1M-A 上 local_planner、multi_map_nav_ros2 模块拉取更新 dev-global-replan 分支，删除其远程不存在的分支
+- D1M-A: ssh cat@172.1.4.146(密码: cat)
+- 拉取前: "export http_proxy=http://127.0.0.1:17897 export https_proxy=http://127.0.0.1:17897"
+
+问题:
+1. D1M-A task_ws 下有控制任务调度、平台交互、数据中转的模块，但我发现其云台视频流没有推送，请分析原因
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+
+
+## COST=254 问题
+D1M-A 运行导航时，出现
+```
+11月 25 10:26:26 ZN run_navigation.sh[1732]: [navigation_supervisor-1] [planner_server-4] [1795573586.362467309] [WARN] [planner_server]: GridBased: keeping original Smac path (140 poses); straightening not applied: Neither straightened nor original Smac path passes swept-footprint validation: footprint overlaps blocked cell (101,131) cost=254 at pose (-21.148298,161.831159) yaw=-0.948655
+```
+说明:
+1. 其导航栈我本地也有 ~/nav_t_ws/src
+2. 虽然我尽量将栅格地图休整好，但无法保证和实际完全匹配
+3. 由于栅格地图和实地存在微小差异，导致在有些很狭隘的楼梯场景很容易碰到 ，导致下一个导航点无法到达；其实这时并没有碰到障碍物
+4. 我觉得不能就此卡住，狗应该具备继续导航的能力
+请分析解决方案
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+
+
+## X30-B 导航任务失败
+X30-B 最近一次导航任务直接失败，狗直接不动，请分析原因
+- FHZN-B: ssh cat@121.41.75.74 -p 20001 (密码: cat)
+- X30-B: ssh cat@192.168.2.99 (密码: cat，需要经过 FHZN-B 跳转)
+
+
+## 导航问题上报
+~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈。运行过程中出现狗其实出问题(卡壳或别的)，但平台不知道、不受控，比如:
+1. 狗意外陷入 COST = 254，就直接卡住不懂；平台 mqtt 也没有反馈
+说明:
+1. 你需要分析还有哪些类似问题
+2. 如何处理这些问题，上报是肯定要的；但是否将这些问题统一报给一个模块处理，这个模块再送给 mqtt?
+请分析，出一个客观合理、符合工程实际的方案。
+
+好，按照你的方案实现，说明:
+- 修改前先将相关模块拉取 origin 最新 dev 分支，在 dev 上切出 dev-error-report，切换到 dev-error-report 分支进行修改
+
+说明:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈。
+2. inspection_task_hub platform_bridge multi_map_nav_ros2 这几个模块暂存区中的修改是为了解决以下问题存在
+```
+运行过程中出现狗其实出问题(卡壳或别的)，但平台不知道、不受控，比如:
+1. 狗意外陷入 COST = 254，就直接卡住不懂；平台 mqtt 也没有反馈
+说明:
+2. 你需要分析还有哪些类似问题
+3. 如何处理这些问题，上报是肯定要的；但是否将这些问题统一报给一个模块处理，这个模块再送给 mqtt?
+请分析，出一个客观合理、符合工程实际的方案。
+```
+请分析相关实现是否合理，是否有欠缺，但需要注意:
+1. 不要扩大化处理机制，导致超标处理; 只有导航彻底不动、task 也没法跳点处理(COST = 254 应该就是)、上层无法继续任务等情况才要，不要一点波动就上报处理。请分析。
+
+问题:
+1. ~/task_ws/src 和 ~/nav_t_ws/src 下有一些模块有 dev-global-replan 分支，请拉取最新 origin 上的 dev 分支，并将 dev-global-replan 的提交合并回 dev 分支(尽量不产生新提交)，并推送远程 origin
+2. 这两个工作区有些模块有 dev-error-report 分支，请在 dev-error-report 合并 dev 上的提交，并推送远程 origin
+
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈。inspection_task_hub 当前会在 task_hub_route_termination 中处理一些要取消路线的错误，但有些错误没有接管:
+- mqtt 现在会上报定位健康信息(ros2 消息转换来)
+- 如果定位健康为 LOST 时，task_hub 同样应该取消任务
+- 取消任务完成后，不能影响/阻止下一个新任务的下发
+请分析需求的合理性。如果合理，方案如何，要改哪些模块的哪些内容，简单直白描述。
+
+
+## STACK2 的定位方案
+faster-slam 是我当前使用的重定位栈；@/home/jazzy/nav_ws/src/whole/Odin-Nav-Stack2 是一个新的全套的导航栈。你需要分析:
+1. Stack2 是否带 RTK 融合定位方案
+2. 对当前 slam 模块是否有借鉴意义
+
+
+## 任务状态上报
+"任务状态上报"相关功能开发:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 当前 task_hub 不会上报任务进行中的实时状态，即是否开始、进行中、已完成、取消(task_hub_route_termination 主动取消)等
+3. 如果任务在进行中，需要指出进行到哪个具体的任务、或者导航到哪个点
+请分析需求，出一个可靠、工程化的方案。简单直白地和我描述(但具体消息、交互参数等需要具体化)，并指出需要修改哪些模块的哪些内容。
+
+好的，请实现，注意:
+1. 相关模块先拉取 dev 最新(如果有 dev-error-report 分支的模块不用拉取，已经最新)，然后这些模块基于最新 dev 建立 dev-error-report 分支。你在  dev-error-report 分支上进行修改。
+
+问题:
+1. 你有进行过相应的测试吗
+2. 之前 task_hub_route_termination 会上报任务取消原因等，这块消息上报要不要塞入"任务状态"信息(或者保留原有 task_hub_route_termination 上报(不过该上报还未与平台验证过)，额外添加进"任务状态"信息)
+请评估
+
+问题:
+1. 你的 route_status 信息能否也上报"巡检任务的总体 ID"; 另外，如果没有巡检任务， route_status 会上报什么？请分析，简单直白描述。
+
+问题:
+1. 比如说具体一个任务"拍照""气体检测"等失败，会在 route_status 或别的地方里上报么
+
+## D1M-A 拉取问题
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 这些都部署在 D1M-A 上
+3. 我工作空间下一些模块有 dev-error-report 分支(origin 也有)
+4. 请在 D1M-A 这些模块下拉取 dev-error-report 分支(有才拉)
+5. 如果遇到一些模块比 origin 分支多，请删除(这些已经无用，可以删除) 
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+- D1M-A 拉取前: "export http_proxy=http://127.0.0.1:17897 export https_proxy=http://127.0.0.1:17897"
+
+我在 D1M-A inspection_bringup 下使用脚本编译，为什么会出现
+```
+(D1M-A) inspection_bringup git:(dev) ./scripts/build_inspection.sh -j4
+
+[error] build failed.
+
+If the failure mentions:
+  failed to create symbolic link ... because existing path cannot be removed: Is a directory
+
+then the workspace likely contains stale non-symlink build/install artifacts
+from an earlier non --symlink-install build. Clean only the affected package
+artifacts, then rerun this script. Example:
+
+  rm -rf build/<package> install/<package>
+```
+但其实我已经 "rm -rf build/<package> install/<package>" 一次了
+
+
+## reset 定位.
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 平台可以通过 mqtt 下发一个消息强制重启定位，这个消息形式如何，请说明
+
+问题:
+1. inspection_bringup/scripts/build_inspection.sh 和 build_navigation.sh 可以编译各自的多模块，那么这两个脚本能指定特定的模块(比如 inspection_task_hub)进行编译么，请分析。
+
+
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 之前 inspection_task_hub 上报的 task.error 有哪些(简单直白说明)
+
+问题:
+1. task_hub 会上报 route_status，我记得 message 是中文(其他是英文)，似乎和 task.error 不一致(都是英文)。抽象消息等可以是英文，但 message 最好是中文，请分析
+
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 之前 inspection_task_hub 上报的 "视觉检测异常" 等事件是用哪个 mqtt 字段上报的
+
+问题:
+1. D1M-A 刚才一次导航任务运行一半就被取消了，请确认是人为取消的还是自动取消的，请分析
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. task_hub 会上报 route_status task.error，这两种消息 (mqtt) 有 type 吗？
+3. 像 move.start 等的类型是 info 应该
+请分析，简要描述
+
+
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 我在 D1M-A 上部署了一样的模块
+3. 我故意让定位发散，请查看当前上报的 mqtt/ros2 中的定位信息字段是否是 unaviable
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+并简要和我描述
+
+
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. slam.require_healthy 这个字段是哪里使用的，用途是什么，为什么有
+请简要说明
+
+commit: "feat: 删除 slam.require_healthy 字段, 由 supervisor 判定."
+
+问题:
+1. D1M-A 上的 inspection_bringup dev-error-report 分支似乎没有跟踪到 origin，请修复
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+
+
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 现在 task_hub route_status 会上报 "任务已经完成，101"? 这个 mqtt message 具体是什么样式的
+3. route_status 默认 ros2 频率和 mqtt 转换后频率分别多少？你有什么建议，有什么更好的频率方式
+请分析，并简要描述
+
+需求:
+1. "message": "任务已完成：101，所属航点 12" 这个能否改为 "任务已完成: 101"
+2. 频率可以改为“变化即时发布 + 周期心跳”，当前各种变化都应该发布(例如: 某个动作完成等等)；状态未变化时，每 10 秒发一次心跳(ros2；mqtt 被动接收，不限频)
+请实现
+
+问题:
+1. 你在 D1M-A 上拉取相关模块的 dev-error-report 分支
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+
+问题:
+1. 我实测发现有的 "正在执行任务：501，所属航点 5" 并没有按照之前需求的改
+```
+{"sn": "D1M-A", "phase": "EXECUTING_TASK", "state": "RUNNING", "message": "正在执行任务：501，所属航点 5", "task_id": 501, "sequence": 9781, "task_type": "gimbal", "route_name": "route", "task_state": 2, "reason_code": "EXECUTING_TASK", "waypoint_id": 5, "execution_id": "1201066190-1795687782527112407-2", "repeat_cycle": 1, "waypoint_index": 4, "total_waypoints": 9, "background_tasks": [], "inspection_task_id": "1770", "progress_percentage":
+```
+
+问题:
+1. D1M-A 上我故意让定位发散，理论平台应该收到...
+
+
+问题:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 我在 D1M-A 上部署了一样的模块
+3. D1M-A 上报给平台一个消息
+```
+{"sn": "D1M-A", "phase": "PREPARING", "state": "RUNNING", "message": "正在准备巡检任务", "task_id": 0, "sequence": 8371, "task_type": "", "route_name": "route", "task_state": 0, "reason_code": "PREPARING", "waypoint_id": 0, "execution_id": "1456123659-1795689396305013198-2", "repeat_cycle": 2, "waypoint_index": 4, "total_waypoints": 4, "background_tasks": [], "inspection_task_id": "1772", "progress_percentage": 100.0}
+```
+4. 理论上消息3不应该上报，因为这时任务马上已完成了
+请分析原因，并简要描述
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+
+
+需求:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 这些模块有些有 dev-error-report 分支
+3. 有 dev-error-report 分支的模块，请拉取最新 origin 的 dev
+4. 将 dev-error-report 分支合并进 dev(尽量不产生新提交)
+5. 合并完成后推送 origin
+请完成
+
+需求:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 这些模块有些有 dev-wofu 分支
+3. 有 dev-wofu 分支的模块，请拉取最新 origin 的 dev
+4. 将 dev-wofu 分支合并进 dev(尽量不产生新提交，必要时可接受)
+5. 合并完成后推送 origin
+请完成
+
+需求:
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 这些模块有些有 dev-error-report 分支
+3. 有 dev-error-report 分支的模块，请拉取最新 origin 的 dev
+4. 将 dev 合并进 dev-error-report (尽量不产生新提交)
+请完成
+
+
+## task_hub 隐形 bug
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 测试人员反馈"task_hub 有极小概率返回 cancel/ack from active goals timed out，必须重启设备/服务才能恢复"
+请分析问题，简要回答
+
+好的，请实现，注意:
+1. 你在 dev-error-report 分支上进行修改。
+
+
+## 0.3.15
+我本地(drive_ws task_ws nav_t_ws)的这些模块，只要是今天或晚于最新 tag 有 commit 提交的(需要先检查是否和远程一致，如果远程更新则需先拉取 dev)，
+1. 先将 main/master/jazzy 合并 dev/jazzy_dev 的最新提交(使用 git merge) (有的模块只有 main/master/jazzy 主分支)
+2. 给合并后 main/master/jazzy 主分支最新 commit 打上 tag "v0.3.16"(tag 说明 "261126 修改全局重规划的投影方式; 增加实时任务状态、实时定位信息上报; 增加各种异常的任务取消.")，并推送 origin 远程
+
+## wofu 狗 dev-wofu 分支和引用删除
+FHZN-C 上的 ~/Workspace/task_ws/src/ 下有一些模块有 dev-wofu 分支，并且有远程关联，将 dev-wofu 分支和远程关联删除
+- FHZN-C: ssh cat@121.41.75.74 -p 20011
+
+## task_hub 下发任务
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 我在 FHZN-C 上部署了一样的模块
+3. 在 FHZN-C 上使用平台下发任务，出现以下错误
+```
+Error(code=-1, msg=ROS2 start_route service unavailable)
+```
+- FHZN-C: ssh cat@121.41.75.74 -p 20011(密码: cat)
+请分析，简要说明
+
+
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 我在 FHZN-C 上部署了一样的模块
+3. 在 FHZN-C 上使用平台下发任务，出现以下错误
+```
+Error(code=-1, msg=another route start request is in progress)
+```
+- FHZN-C: ssh cat@121.41.75.74 -p 20011(密码: cat)
+- X30-C: ssh cat@192.168.2.99(密码: cat，需要经过 FHZN-C 跳转)
+请分析，简要说明
+
+
+## task_hub task_hub_route_termination
+inspection_task_hub task_hub_route_termination 模块会处理一些异常情况并取消任务，请简要说明其处理哪些异常情况
+
+
+## bringup 配置项管理
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 现在 bringup 可以管理统一的配置文件，但是 /home/jazzy/task_ws/src/sensor_gimbal/config/device.yaml 和 /home/jazzy/task_ws/src/inspection_platform_bridge/config/live_streams.yaml 没有纳入管理
+3. 我希望将这两个配置都由 bringup 统一管理
+4. 你现在在开发机上，实际模块部署在端侧
+请分析方案，简要说明
+
+说明:
+1. FHZN-C 之前用的老方案，配置文件还在原两个模块
+2. /home/jazzy/task_ws/src/robot_config/x30/wofu/fhzn_c.yaml 是我本地备份
+3. 请根据 FHZN-C 的原配置加入我本地 fhzn_c.yaml
+4. 后面我会自己验证
+- FHZN-C: ssh cat@121.41.75.74 -p 20011(密码: cat)
+
+说明:
+1. bringup build 里可以添加 x30.yaml 吗，会生效吗
+
+
+## task_hub platform_bridge 等
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈
+2. 当前 task_hub 接收平台任务，会不会出现被阻塞住的情况(上一个任务有问题，某个服务超时没返回，导致下一个任务无法下发)
+3. 当前代码里是否有这种缺漏、漏洞
+请分析，并简要说明。
+
+
+## x30 nav_bridge 退桩失败
+1. ~/task_ws/src 是任务调度、平台交互相关模块，~/nav_t_ws/src 是导航栈，~/drive_ws/src 是驱动相关模块
+2. 在 FHZN-C 上下发导航任务，机器狗会先退充电桩(如果在充电桩上)
+3. FHZN-C 的型号是 x30
+4. FHZN-C 上有 task 相关模块，X30-C 上有导航、驱动相关模块
+5. 刚才下发一次任务，导致退桩失败
+请分析原因，我感觉是 nav_bridge X30 实现有些问题(但充电、退出充电桩相关接口应该是对的)
+- FHZN-C: ssh cat@121.41.75.74 -p 20011(密码: cat)
+- X30-C: ssh cat@192.168.2.99(密码: cat，需要经过 FHZN-C 跳转)
+请分析原因，并简要说明
+
+
+## platform_bridge 很多测试已经过期
+1. inspection_platform_bridge/test 有些测试文件或内容已经过期(无法测试通过的都是太老旧的接口)，请将这些过期删除测试
+2. inspection_platform_bridge/test 下有些测试文件的长度过长，请拆解掉(过期内容删除)
