@@ -1472,7 +1472,7 @@ commit: "feat: 删除 slam.require_healthy 字段, 由 supervisor 判定."
 1. 你在 dev-error-report 分支上进行修改。
 
 
-## 0.3.15
+## 0.3.16
 我本地(drive_ws task_ws nav_t_ws)的这些模块，只要是今天或晚于最新 tag 有 commit 提交的(需要先检查是否和远程一致，如果远程更新则需先拉取 dev)，
 1. 先将 main/master/jazzy 合并 dev/jazzy_dev 的最新提交(使用 git merge) (有的模块只有 main/master/jazzy 主分支)
 2. 给合并后 main/master/jazzy 主分支最新 commit 打上 tag "v0.3.16"(tag 说明 "261126 修改全局重规划的投影方式; 增加实时任务状态、实时定位信息上报; 增加各种异常的任务取消.")，并推送 origin 远程
