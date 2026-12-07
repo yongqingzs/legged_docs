@@ -101,3 +101,67 @@ ros2 bag record -s sqlite3 \
     /follow_path/_action/status \
     /event_log /rosout
 ```
+
+## 查看全局规划器
+
+```bash
+ros2 param get /planner_server planner_plugins
+ros2 param get /planner_server GridBased.plugin
+ros2 lifecycle get /planner_server
+```
+
+应分别看到：
+
+```bash
+String values are: ['GridBased']
+String value is: smac_straight_planner::SmacStraightPlanner
+active [3]
+```
+
+## 查看局部规划路径
+```bash
+RUN="$HOME/bags/global_replan_$(date +%Y%m%d_%H%M%S)"
+mkdir -p "$RUN"
+
+ros2 bag record -s sqlite3 \
+  --max-cache-size 134217728 \
+  -o "$RUN/bag" \
+  /odometry_horizon \
+  /terrain_map \
+  /plan \
+  /localization_health \
+  /robot_gait_state \
+  /local_path \
+  /free_paths \
+  /local_planner/turn_path_preview \
+  /local_planner/clear_path_preview \
+  /local_planner/navigation_state \
+  /local_planner/goal_state \
+  /local_planner/direction_debug \
+  /path_follower/speed_debug \
+  /cmd_vel_nav \
+  /cmd_vel \
+  /cmd_vel_guard/status
+```
+
+```
+ros2 bag record -s sqlite3 \
+  --max-cache-size 134217728 \
+  -o "$RUN/bag" \
+  /odometry_horizon \
+  /terrain_map \
+  /plan \
+  /localization_health \
+  /robot_gait_state \
+  /local_path \
+  /free_paths \
+  /local_planner/turn_path_preview \
+  /local_planner/clear_path_preview \
+  /local_planner/navigation_state \
+  /local_planner/goal_state \
+  /local_planner/direction_debug \
+  /path_follower/speed_debug \
+  /cmd_vel_nav \
+  /cmd_vel \
+  /cmd_vel_guard/status
+```
