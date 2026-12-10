@@ -965,3 +965,378 @@ _20261203_174405/diagnose_root_causes.py、~/Workspace/algor_ws/analysis/global_
 - D1M-A: ssh cat@172.1.0.38(密码: cat)
 3. 请查看端侧 local_planner 当前是否实际开启 turn_fallback_yield_enabled 功能
 
+
+## D1M-A
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧 D1M-A 上(单机配置参考 /home/jazzy/Workspace/task_ws/src/robot_config/d1m/shanghai/robot_v3.yaml)
+3. turn_reference_bend_enabled 实测有效，但有个问题:
+- 机器狗已经在弯道前降速了，但在弯道前 yaw 角速度调整比较慢，什么原因
+请分析，并简要说明
+
+说明:
+1. "turn_yaw_forward_speed_samples 是阶跃硬限幅，且同时受限于“实测速度”" 这是机器狗运动特性的限制
+2. "偏航角加速度斜坡限制（maxAccelYawRate）" 我觉得也不会是主因
+3. 因为机器狗导航到一个点后，开始转向(不是弯道场景)，我发现其转向快不少(相比弯道)
+4. 这是 gemini 的改进方案，请分析合理性。简要说明
+
+说明:
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧 D1M-A 上(单机配置参考 /home/jazzy/Workspace/task_ws/src/robot_config/d1m/shanghai/robot_v3.yaml)
+3. 请实现，但注意使用实际数据集进行验证(这个数据集比较老旧，和当前代码也不匹配，但你可以在该数据集上生成)
+4. 如果一个修改没有收益或者给功能(正常绕障等)带来退化，请回退
+
+这是 gpt 按照你的建议进行的实现验证报告
+```
+/home/jazzy/Workspace/algor_ws/validation/bend_heading_candidate_20261207、bend_yaw_candidate_20261207 和 bend_heading_reverted_20261207
+```
+请分析，并简要说明
+
+
+## 代理断连问题
+1. D1M-B 上 nx-net-proxy.service 这个服务，算法使用人员(在 NX-B 上使用)反馈如下问题。请分析原因，简要说明
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+- NX-B: ssh robot@192.168.168.100(密码: 1，需要经过 D1M-B 跳转)
+
+同时在 D1M-A 上实现
+- D1M-A: ssh cat@121.41.75.74 -p 20008(密码: cat)
+- NX-A: ssh robot@192.168.168.100(密码: 1，需要经过 D1M-A 跳转)
+
+
+## task_hub 重构问题
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. inspection_task_hub 重构问题:
+- task_hub 目前涉及很多内容，比较杂乱
+- 我希望重新组织其结构，使其表达更清晰、扩展性更强，但不能影响现有功能
+4. 这是 gemini 重构 task_hub 的方案
+
+新增任务里的动作或者新传感器，能否做成和主要代码隔离的插件形式(只用新增文件、不用修改 task_hub 库本身的文件)，是否有可行性，简要说明
+
+补充说明:
+1. 后续会频繁接入新传感器/新动作类型
+2. "只需为新传感器额外建一个轻量的插件适配包"合理的，但我不希望新增一个传感器就要额外新增一个独立 ros2 插件适配包(独立项目包)
+请简要说明方案
+
+问题:
+1. 已有的动作、传感器等相关还是耦合在 task_hub 里，我想将已有这些全部迁移到插件库里，请分析方案，并简要说明
+
+2. "上层平台对接与巡检报告模块（高价值，业务定制最频繁）"这块迁移该怎么做，方案如何，简要说明
+
+3. "特定硬件标定逻辑与差异化定位/健康检查（中优先级，按机型演进）"这块迁移该怎么做，方案如何，简要说明
+
+按照 gemini 的方案完成迁移
+
+问题:
+1. 将 task_hub 和 task_plugins 的 README 重写(原先的直接放弃不要)
+- 充分表现各自模块的功能和特点，简要清晰地描述
+- 说明如何添加新的动作、传感器等插件化内容，简要清晰地描述
+2. task_hub docs 中的文件都删除(只留下 route_failure_handling.md route_status.md，如果这两个文件已经不符合新架构里的内容，也请重写)
+
+问题:
+1. 当前 task_hub 添加一个新动作、新传感器、新的平台交互等是否只需要在 task_plugins 中添加了
+2. 当前 task_plugins 的目录结构是否表达清晰、可扩展性足够，是否需要调整；简要说明
+
+问题:
+1. 我发现当前 task_hub 的占用空间较大，请分析原因，并简要说明
+2. task_hub config 里的文件绝大多数文件应该都是无用的，可否删除，请简要说明
+
+
+问题:
+1. nav_bridge 当前各型号比较混乱、可扩展性差，我希望能够重构，说明:
+- 能够满足扩展性强、结构清晰的要求
+- 新增型号的机器人会比较清晰
+分析可行性，简要说明
+
+gpt 按照你的方案完成了残余问题的修复，但我发现:
+1. inspection_bringup 依赖之前 nav_bridge 的一些配置(导致可能清除残余不完全)
+2. inspection_task_hub 也进行过一轮很大的重构(新诞生了 inspection_task_plugins；可以查看 dev-task-refactor 分支和 dev 分支的区别)，inspection_bringup 一些相关内容应当也要修改
+说明:
+1. 你的整体修改方案如何，简要说明
+
+### 注意项
+```
+• ~/Workspace/task_ws/src/inspection_bringup/packaging/packages.yaml:131-133 中的 source_branches: dev-task-refactor
+在打包时会优先锁定该分支（忽略 tag 选择）。等后续 dev-task-refactor 合入主分支准备正式打 tag 发版时，记得移除 source_branches 及 .repos
+里的分支锁定即可。
+```
+
+## v0.3.19
+我本地(Workspace)的这些模块，只要是今天或晚于最新 tag dev 有 commit 提交的(需要先检查是否和远程一致，如果远程更新则需先拉取 dev)，
+1. 先将 main/master/jazzy 合并 dev/jazzy_dev 的最新提交(使用 git merge) (有的模块只有 main/master/jazzy 主分支)(合并尽量不产生新提交，如果必要也可以接受)
+2. 给合并后 main/master/jazzy 主分支最新 commit 打上 tag "v0.3.19"(tag 说明 "261209 修改 ICP 配准方式; task_hub、nav_bridge 重构前的存档.")，并推送 origin 远程
+
+## 重构后的 inspection_bringup
+### --select nav_bridge 修改
+
+按照 gemini 方案修改 --select nav_bridge 的逻辑
+
+### 我在 D1M-A 测试最新重构插件化的 task_hub
+我在 D1M-A 测试最新重构插件化的 task_hub，请查看 D1M-A 上是否是最新的加载(进程已经启动)
+- D1M-A: cat@10.0.40.144(密码: cat)
+
+### D1M-A 刚才一次任务出现跳点问题，这个跳点的具体原因有上报平台吗？
+D1M-A 刚才一次任务出现跳点问题，是因为什么跳点，这个跳点的具体原因有上报平台吗？
+- D1M-A: cat@10.0.40.144(密码: cat)
+
+## nav_bridge 文档问题
+nav_bridge 的文档现在太乱了，请重新梳理。我希望主目录里只有 README，其他针对具体型号的说明放在 docs/ 下；文档说明也尽量简要清晰，突出重点。请分析方案，并简要说明。
+
+### nav_bridge
+@/home/jazzy/Workspace/driver_ws/src/nav_bridge/nav_bridge_cyvet 我发现这个模块的目录布局和其他模块都不一样，能否统一，是否建议。请客观分析，简要说明
+
+## inspection_task_hub 上报问题
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. task_hub 在巡检过程中会上报平台哪些消息，简要说明
+
+按照 gemini 方案执行；并且注意: 在相关模块的 dev-task-refactor 分支修改(如果没有该分支的模块，先从 origin 拉取 dev 最新，然后切出 dev-task-refactor 分支修改)
+
+## inspection_bringup 重构问题
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. inspection_bringup 是总体调度、管理模块，其当前实现有些紊乱
+4. 我想重新梳理并重构其项目结构(但不影响其现有功能)，请分析该需求是否合理，简要说明
+
+请按 gemini 方案完成 phase 0-3 的实现
+
+gpt 之前反映了 bringup 测试出现这个问题
+```
+充电生命周期测试修复了 pytest 下的清理异常，实际执行 35 项，34 项通过。两轮都在 test_zero_condition_timeout_before_confirmation_still_cancels 等待 /get_status 响应时超时，迁移前的测试版本也复现了相同故障。
+```
+说明:
+1. bringup 重构前，task_hub 首先完成过重构(可对比 dev-task-refactor 和 dev 分支)
+2. 这个问题是否是 task_hub dev-task-refactor 重构带来，请分析，并简要说明
+
+## bringup hardware 模块
+bringup 有一个 hardware 模块，但我已经很久没用(似乎也没维护)。请分析这个模块的功能和其是否与其他模块割裂，简要说明
+
+## 日志管理模块
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. 当前缺乏一个统一的日志管理模块，需求说明:
+- 各模块日志文件的管理，统一完善日志目录和读取机制，具备远程提取功能，并能确保断电的日志留存
+- 其他日志管理必要的需求
+请分析可行性，并简要说明
+
+在实现这个日志模块前，我先描述我的大体方向:
+1. 将 Workspace 下这些模块打包成 deb，然后放在我们自己的板子上；inspection_bringup 暴露给用户；用户可以使用相应的功能，例如: 1. 通过平台下发巡检任务等(平台也会打包卖出)
+2. 在实现这个日志模块前，还有哪些必要能力需要补足(针对产品化)，防止掉过头来重新改
+分析合理性，简要说明
+
+
+## D1M-B 定位丢失
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. D1M-B 上刚才一次巡检任务出现 "定位丢失，任务停止" 的问题(但是这个位置以前从来没有出现过，task_hub bringup 这些模块都重构过，可能是哪里的实现有问题么？)
+4. 分析并简要说明
+- D1M-B: ssh cat@121.41.75.74 -p 20007(密码: cat)
+
+
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. 按照 gemini 方案执行"手动模式切换"的修改；并且注意: 在相关模块的 dev-task-refactor 分支修改(如果没有该分支的模块，先从 origin 拉取 dev 最新，然后切出 dev-task-refactor 分支修改)
+```
+采用 rcl_interfaces/srv/SetParameters 后，整条链路协议完全统一，具体执行方案如下：
+──────
+1. inspection_interfaces：移除自定义消息
+
+• 删除 srv/SwitchRobotMode.srv 及 CMakeLists.txt 中对应的编译注册项。
+──────
+2. inspection_task_hub：接管模式切换 + 切手动先暂停
+1. 替换服务类型（~/Workspace/task_ws/src/inspection_task_hub/include/app/task_hub_node.hpp /
+~/Workspace/task_ws/src/inspection_task_hub/src/app/task_hub_node.cpp:233-235）：
+    • 将 /switch_robot_mode 的服务类型改为 rcl_interfaces::srv::SetParameters（仍挂载在 route_command_worker 上串行执行，不复用节点自身的
+    set_parameters）。
+2. 参数解析与模式处理（~/Workspace/task_ws/src/inspection_task_hub/src/app/task_hub_services.cpp:830-927）：
+    • 从 request->parameters 解析 mode（支持 nav / manual / add）以及可选的 slam.prior_dir、global_planner.initial_map；未知参数或缺失 mode
+    直接返回 results[i].successful = false。
+    • 切 manual（以及 add）前先暂停路线：
+        • 若当前 route_state == RUNNING：复用 handle_pause_route 逻辑（停处理线程、cancel_active_goals_and_wait、停报警/媒体输出、coordinator_.
+        pause_route()、发送 RoutePaused 事件）；若暂停失败则直接返回失败，不继续往下切模式。
+        • 若当前已是 PAUSED：保持暂停态，直接进入模式切换。
+    • 修正 wait_for_manual_mode_ready（L358）：
+        • 将就绪条件从仅 RobotWorkState::IDLE 放宽为 RobotWorkState::IDLE || RobotWorkState::PAUSED，避免任务暂停时切 manual 卡死超时。
+    • 透传给底层：call_navigation_mode_service 将参数列表直接转发给 /navigation_bringup/start，并将结果填回 response->results。
+3. resume_route 前置保护（L653）：
+    • 恢复巡检前检查当前导航模式：若仍为 MANUAL，先自动切回 nav（或明确拒绝并提示），防止在手动模式下恢复跑图。
+
+──────
+3. inspection_platform_bridge：统一指向 task_hub
+
+修改 ~/Workspace/task_ws/src/inspection_platform_bridge/inspection_platform_bridge/platform_mqtt/navigation_maps.py:198-258 与
+~/Workspace/task_ws/src/inspection_platform_bridge/inspection_platform_bridge/platform_mqtt/parameters.py:121：
+
+• 客户端消息类型无需改动（原本就是 SetParameters），只需将 robot.mode.set 和 navigation.map.add 调用的目标服务从 /navigation_bringup/start 改为
+/switch_robot_mode（navigation.map.switch 保持走 manual_map_switch_service_name 不变）。
+• 在收到 robot.mode.set 时补充 INFO 日志（记录 tid、mode、地图上下文）。
+──────
+4. 测试同步更新
+
+• 将
+~/Workspace/task_ws/src/inspection_task_hub/test/task_hub_workflow_test.cpp、~/Workspace/task_ws/src/inspection_task_hub/test/route_command_conc
+urrency_test.py、~/Workspace/task_ws/src/inspection_task_hub/test/robot_work_state_chain_test.py 中的 SwitchRobotMode 替换为 SetParameters。
+• 将原 run_switch_mode_manual_cancels_running_route 用例更新为验证：RUNNING -> 切 manual 先变 PAUSED 再切控 -> 切回 nav 后可 resume_route 正常继续。
+```
+
+
+## 硬编码
+```
+1. 安装/运行目录与权限规范“去硬编码”（最直接影响日志）
+
+• 现状问题：当前 config/services.yaml 中仍存在 /home/cat/Workspace/...、/home/cat/inspection_logs、sudo_default_password: cat 等开发态假设；同时 systemd/inspection-hardware.service.in 使用 root 并把日志写到 /root/.ros/log。
+• 需补足：在 .deb 化前先统一遵循 Linux FHS 规范划分目录与系统用户/属组（如 inspection 组）：
+    • 只读程序：/opt/inspection/（.deb 安装）
+    • 可变配置：/etc/inspection/（用户可改，升级保留）
+    • 持久化日志：/var/log/inspection/（按模块分子目录，统一属组可读）
+    • 业务数据（地图、巡检报告/图片）：/var/lib/inspection/
+• 防返工点：目录和属组定死后，日志模块的写入路径、跨服务读取权限、配额清理才不需要推倒重来。
+```
+
+我之前想的是:
+1. 还能使用 bringup 进行模块编译，然后在 ~/.zshrc 里 source 相应工作空间，从而进行新代码的调试
+2. 同时也能支持 deb 包的读取和使用
+原先支持这个功能吗，如果实现"安装/运行目录与权限规范“去硬编码”"还能支持吗。分析并简要说明
+
+
+## 0.5.0
+我本地(~/Workspace)的这些模块，有 dev-task-refactor 分支的，合并到 dev 分支；说明:
+1. 合并前先更新本地 dev，使其和 origin 最新一致
+2. 合并尽量不产生新提交，如果必要可以接受
+
+我本地(Workspace)的这些模块，只要是今天或晚于最新 tag dev 有 commit 提交的(需要先检查是否和远程一致，如果远程更新则需先拉取 dev)，
+1. 先将 main/master/jazzy 合并 dev/jazzy_dev 的最新提交(使用 git merge) (有的模块只有 main/master/jazzy 主分支)(合并尽量不产生新提交，如果必要也可以接受)
+2. 给合并后 main/master/jazzy 主分支最新 commit 打上 tag "v0.5.0"(tag 说明 "261210 重构 task_hub、nav_bridge 为插件、核心库方式; 新增 task_plugins 模块; 完成相关模块的配套修改; 重构 bringup 的目录结构, 清除残留错误.")，并推送 origin 远程
+
+### Workspace/task_ws 清理
+Workspace/task_ws 下模块有很多过期分支，这些模块除了(jazzy/main/master(主分支), dev, dev-detect, dev-package ,coop, dev-task-refactor)，其余分支都在 origin 删除;
+
+Workspace/task_ws 下模块和远端对应，远端已经不存在的分支请删除，并删除远端绑定引用
+
+### Workspace/algos_ws 清理
+Workspace/algos_ws 下模块有很多过期分支，这些模块除了(jazzy/main/master(主分支), dev, dev-simplify, dev-254-stuck, dev-task-refactor, dev-reverse)，其余分支都在 origin 删除;
+
+Workspace/algos_ws 下模块和远端对应，远端已经不存在的分支请删除，并删除远端绑定引用
+
+### Workspace/driver_ws 清理
+Workspace/driver_ws 下模块有很多过期分支，这些模块除了(jazzy/main/master(主分支), dev, dev-task-refactor)，其余分支都在 origin 删除;
+Workspace/driver_ws 下模块和远端对应，远端已经不存在的分支请删除，并删除远端绑定引用
+
+### inspection_bringup script 里面有个 dev-task-refactor 硬编码
+inspection_bringup script 里面有个 dev-task-refactor 硬编码，是之前临时态的残留，请分析并简要说明
+
+
+## gitlab 推送
+Workspace/ 各模块推送到 gitlab 去，说明:
+1. gitlab 上模块和 origin 最新一致
+2. origin 已有的分支添加到 gitlab 上，没有的在 gitlab 删除
+3. 以 origin 为准，origin 不要动
+4. gitlab 为公司自部署，账号 chenchen; 密码 123456
+5. tag 也需要推送，release 里的包就别推送到 gitlab 了
+
+
+## inspection_bringup 去除硬编码
+按照 gemini 方案执行
+```
+基于前面的讨论，落地“安装/运行目录与权限规范去硬编码”的具体执行方案分为以下 5 步：
+──────
+1. 确立 FHS 标准目录布局
+
+将“只读代码、可变配置、运行日志、业务数据、生成脚本”彻底拆开：
+
+• /opt/inspection/<component>/：.deb 只读安装目录（程序 + 默认配置模板）
+• /etc/inspection/：现场覆盖配置（如 robot.yaml、DDS XML，deb 升级时通过 conffiles 保留）
+• /var/log/inspection/：统一日志根目录（按 system/、navigation/、hardware/、cooperation/、runtime_reports/ 分子目录）
+• /var/lib/inspection/：持久化业务数据（地图、巡检报告/图片、cooperation 的 data_root）
+• /var/lib/inspection/wrappers/（替代原 /opt/inspection_bringup）：存放 ops/manage_inspection_services.sh 动态生成的 run_*.sh
+启动包装脚本，不污染 .deb 托管的 /opt
+──────
+2. 统一用户组、权限与免密机制（去掉 cat 与明文密码）
+
+• 抽出一份幂等的系统初始化脚本（由 .deb 的 postinst 和源码态 manage_inspection_services.sh install 共同调用）：
+    1. 建系统组 inspection（及系统运行用户），并把当前操作用户加入该组；
+    2. 创建上述 /etc、/var/log、/var/lib 目录，属组设为 inspection 且设置 2775（SGID，保证跨服务/跨用户新建文件自动继承属组可读）；
+    3. 写入 /etc/sudoers.d/inspection，仅放行 systemctl start/stop/restart/status inspection-*.service 免密；
+    4. 为雷达/串口/GPIO 等外设补充 udev 规则赋权给 inspection 组。
+• 清理硬编码：
+    • 让 systemd/inspection-hardware.service.in 退出 User=root 和 /root/.ros/log，与其他服务统一属组与日志目录；
+    • 删除 config/services.yaml 和 ops/manage_inspection_services.sh 中的 sudo_default_password: cat，保留原生的交互式 sudo -v
+    作为首次初始化或维护兜底。
+
+──────
+3. 清理配置与模板中的路径硬编码
+
+• 修改 config/services.yaml 及 store/ 下各机型配置：
+    • 将 /home/cat/Workspace/...、/home/cat/Config/...、/home/cat/inspection_logs 替换为标准默认路径（/opt/inspection/...、/etc/inspection/...
+    、/var/log/inspection）或基于运行环境动态推导；
+    • 修改 config/system.yaml:215 的 runtime_log_directory 等运行期目录默认值至 /var/lib/inspection/...（或
+    /var/log/inspection/runtime_reports）。
+• 修改 systemd 模板：统一注入 ROS_LOG_DIR、INSPECTION_CONFIG_DIR、User/Group，不再硬编码 /root 或特定用户名。
+──────
+4. 改造配置加载优先级（inspection_bringup.config_loader）
+
+• 确立清晰的整文件二选一查找顺序（不做两个 robot.yaml 深层合并）：
+    1. INSPECTION_CONFIG_DIR 环境变量（最高）
+    2. 源码态 bringup/config/robot.yaml（仅当从 ~/Workspace/.../scripts/ 运行且该文件存在时）
+    3. /etc/inspection/robot.yaml（板端产品默认生效源）
+    4. 包内默认 config/（兜底）
+• 在 manage_inspection_services.sh 执行开头明确打印 [config] active config root: ...，避免开发态和产品态配置混淆。
+──────
+5. 验证闭环（完成后即可无缝接日志模块）
+
+1. 纯 .deb 态：无 ~/Workspace 目录下装包，服务自动以 inspection 权限拉起，日志落 /var/log/inspection/，升级 .deb 不覆盖 /etc/inspection/robot.
+yaml。
+2. 源码调试态：在非 cat 用户（如当前 jazzy）下执行 scripts/build_*.sh + scripts/manage_inspection_services.sh，~/Workspace 本地工作空间可正常
+overlay 到 .deb 之上运行。
+```
+
+
+## D1M-B 算法调用反馈
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧 D1M-B 上
+3. D1M-B 今天下午几次任务，算法调用反馈
+```
+进行算法调用任务时，出现错误： ALGORITHM_CAPTURE_FAILED: capture result timeout 和 Algorithm task timed out after 30s，NX板算法模块获取不到图片。
+已定位根因：任务中枢持有 coord_mutex_ 等待拍照结果，同时 ROS 执行器的 4 个线程都在等这把锁，导致拍照结果回调无法执行。
+```
+请分析原因，并简要说明
+- ssh cat@121.41.75.74 -p 20007(密码: cat)
+
+
+按照 gemini 方案在相应模块的 dev 分支完成
+
+
+## 跨航点后台任务 103 停止失败，巡检任务已终止
+在 FHZN-C 上刚刚下发巡检任务，出现问题
+```
+跨航点后台任务 103 停止失败，巡检任务已终止
+```
+- FHZN-C: cat@121.41.75.74 -p 20011(密码: cat)
+- X30-C: cat@192.168.2.99(密码: cat，需要经过 FHZN-C 跳转)
+请分析原因，简要说明
+
+### 跨航点任务
+刚才这个问题
+```
+跨航点后台任务 103 停止失败，巡检任务已终止
+```
+实测解决了，但也带来我的疑问:
+1. "跨航点后台任务 103 停止失败"这个错误不应该使整个任务停止，我记得有跳点逻辑阿
+2. 请分析，并简要说明
+
+### 终态跳跃
+按照 gemini 方案修改，在相关模块的 dev 分支完成
+
+### 其余问题
+除了刚才这两个问题，task_hub task_plugins 还有什么类似的不合逻辑的行为:
+1. 处理过激进(不该停止的停止处理)
+2. 处理错误(终态跳跃问题)
+3. 其他
+请分析，并简要说明
+
+### task_plugins 问题
+类似刚才我们解决的 3 系列问题，task_plugins 是否存在:
+1. 不合逻辑
+2. 和 task_hub 配合不妥，导致整个任务被取消或停止
+3. 死锁问题
+4. 其他
+分析，并简要说明

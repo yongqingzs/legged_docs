@@ -50,6 +50,13 @@ ssh -N \
   -R 127.0.0.1:17897:127.0.0.1:7897 \
   cat@172.1.0.38
 
+ssh -N \
+  -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 \
+  -o ServerAliveCountMax=3 \
+  -R 127.0.0.1:17897:127.0.0.1:7897 \
+  cat@10.0.40.144
+
 # FHZN-C
 ssh -N -p 20011 \
   -o ExitOnForwardFailure=yes \
