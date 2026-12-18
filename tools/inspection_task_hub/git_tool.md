@@ -165,3 +165,50 @@ ros2 bag record -s sqlite3 \
   /cmd_vel \
   /cmd_vel_guard/status
 ```
+
+##  intent_mpc 点云数据集
+```bash
+# 将 <SCENARIO_NAME> 替换为场景名，如 s1_head_on / s2_crossing / s5_static_turn
+# 1. s1_head_on（迎面逼近，~25 s）：行人从机器人正前方 56 m 正常步速直走过来，到 1.01.2 m 停下并离开（重复 2 次）。
+# 2. s2_crossing（单人横穿，~25 s）：行人从左到右、再从右到左横穿机器人前方 1.5~3.0 m 区域（重复 2 次）。
+# 3. s3_multi_crowd（多人交叉/狭道，~30 s）：23 人在机器人前方 1.54.5 m 同时交叉走动或迎面经过。
+# 4. s4_parallel_safe（侧方安全通过 — 负样本，~25 s）：行人在机器人左侧或右侧 1.8~2.5 m 平行走过，不进入正前方走廊（验证不误停）。
+#5. s5_pure_static（无人静止基线 — 负样本，~20 s）：视野内无任何移动物体（验证静态点云 0 误报）。
+
+ros2 bag record -o $HOME/bags/s7_ego_moving_with_person_on_$(date +%Y%m%d_%H%M%S) \
+  /lidar/airy \
+  /odometry_horizon \
+  /local_path \
+  /terrain_map \
+  /tf \
+  /tf_static
+```
+
+### 实机测试 intent
+```bash
+ros2 bag record -o ~/bags/intent_test_$(date +%Y%m%d_%H%M%S) \
+  /lidar/airy \
+  /odometry_horizon \
+  /local_path \
+  /tf \
+  /tf_static \
+  /intent_safety_guard/stop_request \
+  /intent_safety_guard/status \
+  /intent_safety_guard/markers
+```
+
+更新点云消息名称后
+```bash
+mkdir -p ~/bags
+ros2 bag record -o ~/bags/d1m_horizon1_$(date +%m%d_%H%M%S) \
+  /cloud_registered_body_horizon \
+  /odometry_horizon \
+  /local_path \
+  /intent_safety_guard/status \
+  /intent_safety_guard/stop_request \
+  /intent_safety_guard/markers \
+  /cmd_vel \
+  /cmd_vel_nav \
+  /tf \
+  /tf_static
+```
