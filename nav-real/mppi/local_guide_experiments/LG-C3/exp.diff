@@ -1,0 +1,1252 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2d608ed..a2a1feb 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -95,6 +95,7 @@ add_library(mppi_local_planner_critics SHARED
+   src/critics/cost_critic.cpp
+   src/critics/terrain_25d_critic.cpp
+   src/critics/route_progress_critic.cpp
++  src/critics/local_geodesic_field.cpp
+   src/critics/goal_critic.cpp
+   src/critics/goal_angle_critic.cpp
+   src/critics/path_align_critic.cpp
+diff --git a/include/mppi_local_planner/critic_data.hpp b/include/mppi_local_planner/critic_data.hpp
+index f71c785..25ec68f 100644
+--- a/include/mppi_local_planner/critic_data.hpp
++++ b/include/mppi_local_planner/critic_data.hpp
+@@ -62,7 +62,6 @@ struct CriticData
+   size_t iteration{0};
+   // Advanced once per control request, including requests in which a critic is skipped.
+   size_t solve_sequence{0};
+-  std::optional<double> measured_planar_speed{std::nullopt};
+ };
+ 
+ }  // namespace mppi_local_planner
+diff --git a/include/mppi_local_planner/critics/local_geodesic_field.hpp b/include/mppi_local_planner/critics/local_geodesic_field.hpp
+new file mode 100644
+index 0000000..45848fc
+--- /dev/null
++++ b/include/mppi_local_planner/critics/local_geodesic_field.hpp
+@@ -0,0 +1,62 @@
++// Copyright (c) 2022 Samsung Research America, @artofnothingness Alexey Budyakov
++// Copyright (c) 2023 Open Navigation LLC
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++
++#ifndef MPPI_LOCAL_PLANNER__CRITICS__LOCAL_GEODESIC_FIELD_HPP_
++#define MPPI_LOCAL_PLANNER__CRITICS__LOCAL_GEODESIC_FIELD_HPP_
++
++#include <array>
++#include <optional>
++#include <vector>
++
++#include "mppi_local_planner/models/path.hpp"
++
++namespace nav2_costmap_2d {class Costmap2D;}
++
++namespace mppi_local_planner::critics
++{
++
++class LocalGeodesicField
++{
++public:
++  // Return the arc distance of the first footprint-disc obstruction.
++  static std::optional<float> routeBlockage(
++    const nav2_costmap_2d::Costmap2D & map, float radius, bool track_unknown,
++    const models::Path & path, float robot_x, float robot_y, float lookahead);
++
++  bool build(
++    const nav2_costmap_2d::Costmap2D & map, float radius, bool track_unknown,
++    const models::Path & path, float robot_x, float robot_y, float lookahead, float blockage);
++  float distance(float x, float y) const;
++  std::array<float, 2> downhill(float x, float y) const;
++  std::array<float, 2> flow(float x, float y) const;
++  static float backwardPenaltyScale(const std::array<float, 2> & flow, float yaw);
++
++private:
++  int cellAt(float x, float y) const;
++  std::array<float, 2> center(int id) const;
++
++  std::vector<int> costs_;
++  std::vector<int> next_;
++  std::array<std::vector<int>, 15> buckets_;
++  int width_{0}, height_{0}, pitch_{0};
++  float origin_x_{0.0f}, origin_y_{0.0f};
++  float resolution_{1.0f}, inverse_resolution_{1.0f};
++  float unreachable_distance_{1.0f};
++};
++
++}  // namespace mppi_local_planner::critics
++
++#endif  // MPPI_LOCAL_PLANNER__CRITICS__LOCAL_GEODESIC_FIELD_HPP_
+diff --git a/include/mppi_local_planner/critics/route_progress_critic.hpp b/include/mppi_local_planner/critics/route_progress_critic.hpp
+index 17cb251..94d9bd7 100644
+--- a/include/mppi_local_planner/critics/route_progress_critic.hpp
++++ b/include/mppi_local_planner/critics/route_progress_critic.hpp
+@@ -16,11 +16,10 @@
+ #ifndef MPPI_LOCAL_PLANNER__CRITICS__ROUTE_PROGRESS_CRITIC_HPP_
+ #define MPPI_LOCAL_PLANNER__CRITICS__ROUTE_PROGRESS_CRITIC_HPP_
+ 
+-#include <array>
+ #include <optional>
+ 
+-#include "Eigen/Core"
+ #include "mppi_local_planner/critic_function.hpp"
++#include "mppi_local_planner/critics/local_geodesic_field.hpp"
+ 
+ namespace mppi_local_planner::critics
+ {
+@@ -32,23 +31,21 @@ public:
+   void score(CriticData & data) override;
+ 
+ private:
+-  struct GateFrame
++  struct FieldFrame
+   {
+     const CriticData * input;
+-    const models::Path * path;
+     size_t sequence;
+-    geometry_msgs::msg::PoseStamped pose;
+-    std::optional<std::array<Eigen::Vector2f, 2>> detour;
++    bool active;
++    float reverse_scale;
+   };
+ 
+-  bool updateDetour(CriticData & data);
+   xt::xtensor<float, 1> scoreRoute(CriticData & data) const;
+-  xt::xtensor<float, 1> scoreDetour(CriticData & data) const;
++  xt::xtensor<float, 1> scoreGeodesic(const CriticData & data) const;
+   xt::xtensor<float, 1> scoreGoal(const CriticData & data) const;
+ 
+-  std::optional<GateFrame> gate_frame_;
+-  double enter_speed_, exit_speed_, blockage_distance_;
+-  double gate_reset_time_, gate_reset_distance_, gate_reset_angle_;
++  LocalGeodesicField field_;
++  std::optional<FieldFrame> field_frame_;
++  float running_progress_weight_;
+   float weight_, lookahead_distance_, path_align_weight_, goal_approach_distance_;
+   float route_heading_weight_, route_heading_deadband_;
+   float goal_angle_weight_, backward_penalty_, vx_max_;
+diff --git a/src/critics/local_geodesic_field.cpp b/src/critics/local_geodesic_field.cpp
+new file mode 100644
+index 0000000..8bfc486
+--- /dev/null
++++ b/src/critics/local_geodesic_field.cpp
+@@ -0,0 +1,355 @@
++// Copyright (c) 2022 Samsung Research America, @artofnothingness Alexey Budyakov
++// Copyright (c) 2023 Open Navigation LLC
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++
++#include "mppi_local_planner/critics/local_geodesic_field.hpp"
++
++#include <algorithm>
++#include <cmath>
++#include <limits>
++
++#include "nav2_costmap_2d/cost_values.hpp"
++#include "nav2_costmap_2d/costmap_2d.hpp"
++
++namespace mppi_local_planner::critics
++{
++namespace
++{
++constexpr float field_resolution = 0.10f;
++constexpr int blocked = -1;
++constexpr int unvisited = std::numeric_limits<int>::max();
++constexpr int axial_cost = 10;
++constexpr int diagonal_cost = 14;
++
++bool hardCost(unsigned char cost, bool track_unknown)
++{
++  return cost == nav2_costmap_2d::LETHAL_OBSTACLE ||
++         cost == nav2_costmap_2d::INSCRIBED_INFLATED_OBSTACLE ||
++         (cost == nav2_costmap_2d::NO_INFORMATION && !track_unknown);
++}
++
++float projectedOffset(float x, float y, float dx, float dy, float length)
++{
++  return std::clamp((x * dx + y * dy) / length, 0.0f, length);
++}
++
++bool obstacleWithin(
++  const nav2_costmap_2d::Costmap2D & map, float x, float y, float radius,
++  bool track_unknown)
++{
++  const int width = map.getSizeInCellsX();
++  const int height = map.getSizeInCellsY();
++  const auto * cells = map.getCharMap();
++  const int bottom = std::max(0, static_cast<int>(y - radius));
++  const int top = std::min(height - 1, static_cast<int>(y + radius));
++  const int left = std::max(0, static_cast<int>(x - radius));
++  const int right = std::min(width - 1, static_cast<int>(x + radius));
++  const float radius_sq = radius * radius;
++  for (int row = bottom; row <= top; ++row) {
++    const float dy = std::max(0.0f, std::abs(y - (row + 0.5f)) - 0.5f);
++    for (int col = left; col <= right; ++col) {
++      if (hardCost(cells[row * width + col], track_unknown)) {
++        const float dx = std::max(0.0f, std::abs(x - (col + 0.5f)) - 0.5f);
++        if (dx * dx + dy * dy <= radius_sq) {
++          return true;
++        }
++      }
++    }
++  }
++  return false;
++}
++}  // namespace
++
++std::optional<float> LocalGeodesicField::routeBlockage(
++  const nav2_costmap_2d::Costmap2D & map, float radius, bool track_unknown,
++  const models::Path & path, float robot_x, float robot_y, float lookahead)
++{
++  const float resolution = map.getResolution();
++  if (!(resolution > 0.0f && lookahead > 0.0f)) {
++    return std::nullopt;
++  }
++  const float native_scale = 1.0f / resolution;
++  const float native_radius = std::max(0.0f, radius) * native_scale;
++  float arc = 0.0f;
++  for (size_t i = 1; i < path.x.size() && arc < lookahead; ++i) {
++    const float x = path.x(i - 1), y = path.y(i - 1);
++    const float dx = path.x(i) - x, dy = path.y(i) - y;
++    const float length = std::hypot(dx, dy);
++    if (length < 1e-6f) {
++      continue;
++    }
++    const float passed = i == 1 ? projectedOffset(robot_x - x, robot_y - y, dx, dy, length) :
++      0.0f;
++    const float extent = std::min(length - passed, lookahead - arc);
++    const int samples = std::max(1, static_cast<int>(std::ceil(2.0f * extent * native_scale)));
++    for (int j = 0; j <= samples; ++j) {
++      const float offset = extent * j / samples;
++      const float t = (passed + offset) / length;
++      const float gx = (x + t * dx - map.getOriginX()) * native_scale;
++      const float gy = (y + t * dy - map.getOriginY()) * native_scale;
++      if (!(gx >= 0 && gx < map.getSizeInCellsX() && gy >= 0 && gy < map.getSizeInCellsY())) {
++        return std::nullopt;
++      }
++      if (obstacleWithin(map, gx, gy, native_radius, track_unknown)) {
++        return arc + offset;
++      }
++    }
++    arc += extent;
++  }
++  return std::nullopt;
++}
++
++bool LocalGeodesicField::build(
++  const nav2_costmap_2d::Costmap2D & map, float radius, bool track_unknown,
++  const models::Path & path, float robot_x, float robot_y, float lookahead, float blockage)
++{
++  width_ = height_ = 0;
++  const float native_resolution = map.getResolution();
++  if (!(native_resolution > 0.0f && lookahead > 0.0f)) {
++    return false;
++  }
++  const int stride = std::max(1,
++      static_cast<int>(std::round(field_resolution / native_resolution)));
++  const int native_width = map.getSizeInCellsX(), native_height = map.getSizeInCellsY();
++  width_ = native_width / stride;
++  height_ = native_height / stride;
++  if (width_ == 0 || height_ == 0) {
++    return false;
++  }
++  pitch_ = width_ + 2;
++  resolution_ = stride * native_resolution;
++  inverse_resolution_ = 1.0f / resolution_;
++  origin_x_ = map.getOriginX();
++  origin_y_ = map.getOriginY();
++  unreachable_distance_ = 2.0f * std::max(lookahead, 0.5f);
++  const int count = pitch_ * (height_ + 2);
++  costs_.assign(count, blocked);
++  next_.assign(count, -1);
++
++  // The extra array border permits uniform neighbor indexing at map edges.
++  const float native_radius = std::max(0.0f, radius) / native_resolution;
++  const int border = std::max(0, static_cast<int>(std::ceil(native_radius / stride - 0.5f)));
++  if (2 * border >= std::min(width_, height_)) {
++    return false;
++  }
++  for (int y = border; y < height_ - border; ++y) {
++    std::fill_n(costs_.data() + (y + 1) * pitch_ + 1 + border, width_ - 2 * border, unvisited);
++  }
++
++  // Dilate native obstacle runs onto the field centers using the Euclidean
++  // distance to each run's rectangle. Coarse-cell pooling adds quantization
++  // before the dilation and can close a usable gap.
++  const auto * raw = map.getCharMap();
++  const auto lowerCell = [stride](float x) {return static_cast<int>(std::ceil(x / stride - 0.5f));};
++  const auto upperCell = [stride](float x) {
++      return static_cast<int>(std::floor(x / stride - 0.5f));
++    };
++  for (int y = 0; y < native_height; ++y) {
++    const auto * row = raw + y * native_width;
++    for (int x = 0; x < native_width; ) {
++      if (!hardCost(row[x++], track_unknown)) {
++        continue;
++      }
++      const int first = x - 1;
++      while (x < native_width && hardCost(row[x], track_unknown)) {
++        ++x;
++      }
++      const int bottom = std::max(0, lowerCell(y - native_radius));
++      const int top = std::min(height_ - 1, upperCell(y + 1 + native_radius));
++      for (int cy = bottom; cy <= top; ++cy) {
++        const float dy = std::max(0.0f, std::abs((cy + 0.5f) * stride - (y + 0.5f)) - 0.5f);
++        const float extent = std::sqrt(std::max(0.0f, native_radius * native_radius - dy * dy));
++        const int left = std::clamp(lowerCell(first - extent), 0, width_);
++        const int right = std::clamp(upperCell(x + extent) + 1, left, width_);
++        std::fill_n(costs_.data() + (cy + 1) * pitch_ + 1 + left, right - left, blocked);
++      }
++    }
++  }
++
++  const int robot = cellAt(robot_x, robot_y);
++  if (robot < 0 || costs_[robot] == blocked) {
++    return false;
++  }
++  int goal = -1;
++  float best_arc = blockage;
++  float arc = 0.0f;
++  // Prefer the first clear seed at or beyond lookahead. Retain the furthest
++  // clear fallback beyond the blockage when the path leaves the local map.
++  for (size_t i = 1; i < path.x.size() && best_arc < lookahead; ++i) {
++    const float x = path.x(i - 1), y = path.y(i - 1);
++    const float dx = path.x(i) - x, dy = path.y(i) - y;
++    const float length = std::hypot(dx, dy);
++    if (length < 1e-6f) {
++      continue;
++    }
++    const float start = i == 1 ? projectedOffset(robot_x - x, robot_y - y, dx, dy, length) :
++      0.0f;
++    const auto consider = [&](float offset) {
++        const float t = offset / length;
++        const int id = cellAt(x + t * dx, y + t * dy);
++        const float candidate_arc = arc + offset - start;
++        if (candidate_arc > best_arc && id >= 0 && costs_[id] != blocked) {
++          goal = id;
++          best_arc = candidate_arc;
++        }
++      };
++    const float offset = std::clamp(lookahead - arc + start, start, length);
++    if (arc + length - start >= lookahead) {
++      for (float forward = offset; forward < length && best_arc < lookahead;
++        forward += resolution_ * 0.5f)
++      {
++        consider(forward);
++      }
++    }
++    if (best_arc < lookahead) {
++      consider(length);
++    }
++    for (float back = offset; back >= start && best_arc < arc + back - start;
++      back -= resolution_ * 0.5f)
++    {
++      consider(back);
++    }
++    arc += length - start;
++    if (arc > lookahead + resolution_ * std::max(width_, height_)) {
++      break;
++    }
++  }
++  if (goal < 0) {
++    return false;
++  }
++
++  for (auto & bucket : buckets_) {
++    bucket.clear();
++  }
++  costs_[goal] = 0;
++  buckets_.front().push_back(goal);
++  size_t queued = 1;
++  int distance = 0;
++  const std::array<int, 4> axial{-1, 1, -pitch_, pitch_};
++  while (queued != 0) {
++    auto & bucket = buckets_[distance % buckets_.size()];
++    if (bucket.empty()) {
++      ++distance;
++      continue;
++    }
++    const int id = bucket.back();
++    bucket.pop_back();
++    --queued;
++    if (costs_[id] != distance) {
++      continue;
++    }
++    const auto relax = [&](int adjacent, int candidate) {
++        if (candidate < costs_[adjacent]) {
++          costs_[adjacent] = candidate;
++          next_[adjacent] = id;
++          buckets_[candidate % buckets_.size()].push_back(adjacent);
++          ++queued;
++        }
++      };
++    for (int offset : axial) {
++      relax(id + offset, distance + axial_cost);
++    }
++    for (int dy : {-pitch_, pitch_}) {
++      for (int dx : {-1, 1}) {
++        if (costs_[id + dx] != blocked && costs_[id + dy] != blocked) {
++          relax(id + dy + dx, distance + diagonal_cost);
++        }
++      }
++    }
++  }
++  unreachable_distance_ += distance * resolution_ / axial_cost;
++  return costs_[robot] != unvisited;
++}
++
++int LocalGeodesicField::cellAt(float x, float y) const
++{
++  const float gx = (x - origin_x_) * inverse_resolution_;
++  const float gy = (y - origin_y_) * inverse_resolution_;
++  if (!(gx >= 0.0f && gx < width_ && gy >= 0.0f && gy < height_)) {
++    return -1;
++  }
++  return (static_cast<int>(gy) + 1) * pitch_ + static_cast<int>(gx) + 1;
++}
++
++std::array<float, 2> LocalGeodesicField::center(int id) const
++{
++  return {origin_x_ + (id % pitch_ - 0.5f) * resolution_,
++    origin_y_ + (id / pitch_ - 0.5f) * resolution_};
++}
++
++float LocalGeodesicField::distance(float x, float y) const
++{
++  const float gx = (x - origin_x_) * inverse_resolution_;
++  const float gy = (y - origin_y_) * inverse_resolution_;
++  if (!(gx >= 0.0f && gx < width_ && gy >= 0.0f && gy < height_)) {
++    return unreachable_distance_;
++  }
++  const int ix = static_cast<int>(gx), iy = static_cast<int>(gy);
++  const int id = (iy + 1) * pitch_ + ix + 1;
++  const auto reachable = [](int cost) {return cost >= 0 && cost != unvisited;};
++  if (!reachable(costs_[id])) {
++    return unreachable_distance_;
++  }
++
++  // Renormalize the bilinear weights over reachable, connected centers.
++  const float fx = gx - (ix + 0.5f), fy = gy - (iy + 0.5f);
++  const int dx = fx < 0.0f ? -1 : 1, dy = fy < 0.0f ? -pitch_ : pitch_;
++  const float tx = std::abs(fx), ty = std::abs(fy);
++  const int side_x = costs_[id + dx], side_y = costs_[id + dy];
++  const int diagonal = costs_[id + dx + dy];
++  const bool use_x = reachable(side_x), use_y = reachable(side_y);
++  const float w00 = (1.0f - tx) * (1.0f - ty);
++  const float w10 = use_x ? tx * (1.0f - ty) : 0.0f;
++  const float w01 = use_y ? (1.0f - tx) * ty : 0.0f;
++  const float w11 = (use_x || use_y) && reachable(diagonal) ? tx * ty : 0.0f;
++  return (resolution_ / axial_cost) *
++         (w00 * costs_[id] + w10 * side_x + w01 * side_y + w11 * diagonal) /
++         (w00 + w10 + w01 + w11);
++}
++
++std::array<float, 2> LocalGeodesicField::downhill(float x, float y) const
++{
++  const int id = cellAt(x, y);
++  return id >= 0 && next_[id] >= 0 ? center(next_[id]) : std::array<float, 2>{x, y};
++}
++
++std::array<float, 2> LocalGeodesicField::flow(float x, float y) const
++{
++  const int start = cellAt(x, y);
++  if (start < 0) {
++    return {};
++  }
++  int end = start;
++  // Average the displacement over a few descending edges to reduce the
++  // angular quantization of any single octile edge.
++  for (int step = 0; step < 4 && next_[end] >= 0; ++step) {
++    end = next_[end];
++  }
++  const float dx = end % pitch_ - start % pitch_;
++  const float dy = end / pitch_ - start / pitch_;
++  if (dx == 0.0f && dy == 0.0f) {
++    return {};
++  }
++  const float inv_length = 1.0f / std::hypot(dx, dy);
++  return {dx * inv_length, dy * inv_length};
++}
++
++float LocalGeodesicField::backwardPenaltyScale(const std::array<float, 2> & flow, float yaw)
++{
++  const float alignment = flow[0] * std::cos(yaw) + flow[1] * std::sin(yaw);
++  return std::clamp(1.0f + alignment, 0.0f, 1.0f);
++}
++
++}  // namespace mppi_local_planner::critics
+diff --git a/src/critics/route_progress_critic.cpp b/src/critics/route_progress_critic.cpp
+index b77e6b6..da2c4ee 100644
+--- a/src/critics/route_progress_critic.cpp
++++ b/src/critics/route_progress_critic.cpp
+@@ -19,13 +19,10 @@
+ #include <array>
+ #include <cmath>
+ #include <limits>
+-#include <optional>
+-#include <stdexcept>
+ #include <vector>
+ 
+-#include "Eigen/Core"
++#include "xsimd/xsimd.hpp"
+ #include "mppi_local_planner/tools/utils.hpp"
+-#include "nav2_costmap_2d/cost_values.hpp"
+ #include "pluginlib/class_list_macros.hpp"
+ 
+ namespace mppi_local_planner::critics
+@@ -33,220 +30,54 @@ namespace mppi_local_planner::critics
+ 
+ namespace
+ {
+-using Point = Eigen::Vector2f;
+-
+-struct RouteBlockage
+-{
+-  Point first;
+-  Point last;
+-  Point direction;
+-};
+-
+-bool hardCost(unsigned char cost, bool track_unknown)
+-{
+-  return cost == nav2_costmap_2d::LETHAL_OBSTACLE ||
+-         cost == nav2_costmap_2d::INSCRIBED_INFLATED_OBSTACLE ||
+-         (cost == nav2_costmap_2d::NO_INFORMATION && !track_unknown);
+-}
+-
+-std::optional<RouteBlockage> firstRouteBlockage(
+-  const models::Path & path, const Point & robot, const nav2_costmap_2d::Costmap2D & map,
+-  float near_distance, float lookahead, bool track_unknown)
+-{
+-  std::optional<RouteBlockage> blockage;
+-  const float spacing = static_cast<float>(map.getResolution()) * 0.5f;
+-  float traversed = 0.0f;
+-  for (size_t i = 1; i < path.x.size() && traversed < lookahead; ++i) {
+-    Point start{path.x(i - 1), path.y(i - 1)};
+-    const Point delta = Point(path.x(i), path.y(i)) - start;
+-    const float length = delta.norm();
+-    if (length <= 1e-6f) {
+-      continue;
+-    }
+-    const Point direction = delta / length;
+-    // Pruning starts at the closest waypoint. Discard the part of its outgoing
+-    // segment already behind the robot's projection.
+-    const float passed = i == 1 ? std::clamp((robot - start).dot(direction), 0.0f, length) : 0.0f;
+-    start += passed * direction;
+-    const float extent = std::min(lookahead - traversed, length - passed);
+-    if (extent <= 0.0f) {
+-      continue;
+-    }
+-    const int samples = static_cast<int>(std::ceil(extent / spacing));
+-    for (int j = 0; j <= samples; ++j) {
+-      float offset = extent * j / samples;
+-      const bool at_near_limit = traversed + offset >= near_distance;
+-      if (!blockage && at_near_limit) {
+-        offset = near_distance - traversed;
+-      }
+-      const Point point = start + offset * direction;
+-      unsigned int x, y;
+-      if (!map.worldToMap(point.x(), point.y(), x, y)) {
+-        return std::nullopt;
+-      }
+-      if (hardCost(map.getCost(x, y), track_unknown)) {
+-        if (!blockage) {
+-          blockage = RouteBlockage{point, point, direction};
+-        }
+-        blockage->last = point;
+-      } else if (blockage) {
+-        return blockage;
+-      } else if (at_near_limit) {
+-        return std::nullopt;
+-      }
+-    }
+-    traversed += extent;
+-  }
+-  return std::nullopt;
+-}
+-
+-bool corridorClear(
+-  const nav2_costmap_2d::Costmap2D & map, const Point & start, const Point & end,
+-  float radius, bool track_unknown)
+-{
+-  const auto resolution = static_cast<float>(map.getResolution());
+-  const int reach = static_cast<int>(std::ceil(radius / resolution));
+-  const int width = static_cast<int>(map.getSizeInCellsX());
+-  const int height = static_cast<int>(map.getSizeInCellsY());
+-  const auto * cells = map.getCharMap();
+-  const Point delta = end - start;
+-  const int steps = std::max(1, static_cast<int>(std::ceil(delta.norm() / resolution)));
+-  const float radius_in_cells = radius / resolution + 0.5f;
+-  const float radius_sq = radius_in_cells * radius_in_cells;
+-  for (int step = 0; step <= steps; ++step) {
+-    const Point sample = start + (static_cast<float>(step) / steps) * delta;
+-    unsigned int mx, my;
+-    if (!map.worldToMap(sample.x(), sample.y(), mx, my)) {
+-      return false;
+-    }
+-    const int x = static_cast<int>(mx);
+-    const int y = static_cast<int>(my);
+-    if (x < reach || y < reach || x + reach >= width || y + reach >= height) {
+-      return false;
+-    }
+-    for (int dy = -reach; dy <= reach; ++dy) {
+-      const auto * row = cells + (y + dy) * width + x;
+-      for (int dx = -reach; dx <= reach; ++dx) {
+-        if (dx * dx + dy * dy <= radius_sq && hardCost(row[dx], track_unknown)) {
+-          return false;
+-        }
+-      }
+-    }
+-  }
+-  return true;
+-}
+-
+-std::optional<std::array<Point, 2>> detourReference(
+-  const models::Path & path, const Point & robot,
+-  nav2_costmap_2d::Costmap2DROS & costmap_ros, float near_distance, float lookahead)
+-{
+-  auto * layered = costmap_ros.getLayeredCostmap();
+-  if (!layered || near_distance <= 0.0f || lookahead <= 0.0f) {
+-    return std::nullopt;
+-  }
+-  const auto & map = *layered->getCostmap();
+-  const float resolution = static_cast<float>(map.getResolution());
+-  if (resolution <= 0.0f) {
+-    return std::nullopt;
+-  }
+-  const bool track_unknown = layered->isTrackingUnknown();
+-  // The leading edge must be nearby. Find the trailing edge within the
+-  // original search horizon so partially visible obstacles do not become exits.
+-  const auto blockage = firstRouteBlockage(
+-    path, robot, map, near_distance, std::max(near_distance, lookahead), track_unknown);
+-  if (!blockage) {
+-    return std::nullopt;
+-  }
+-
+-  const auto & direction = blockage->direction;
+-  const Point normal{-direction.y(), direction.x()};
+-  const float radius = static_cast<float>(layered->getInscribedRadius()) + resolution;
+-  const float lead = static_cast<float>(layered->getCircumscribedRadius()) + resolution;
+-  const float spacing = std::max(resolution, radius * 0.25f);
+-  const float search_width = std::min(lookahead, 2.0f * lead + radius);
+-  const Point entry_center = blockage->first +
+-    std::max(-lead, (robot - blockage->first).dot(direction)) * direction;
+-  const Point exit_center = blockage->last + lead * direction;
+-  if ((exit_center - entry_center).dot(direction) <= resolution) {
+-    return std::nullopt;
+-  }
+-
+-  std::optional<std::array<Point, 2>> best;
+-  float best_length = std::numeric_limits<float>::infinity();
+-  for (const float side : {-1.0f, 1.0f}) {
+-    for (float offset = spacing; offset <= search_width; offset += spacing) {
+-      const Point entry = entry_center + (side * offset) * normal;
+-      const Point exit = exit_center + (side * offset) * normal;
+-      // Test across the obstacle before testing the approach connector.
+-      if (!corridorClear(map, entry, exit, radius, track_unknown) ||
+-        !corridorClear(map, robot, entry, radius, track_unknown))
+-      {
+-        continue;
+-      }
+-      const float length = (entry - robot).norm() + (exit - entry).norm();
+-      if (length < best_length) {
+-        best_length = length;
+-        best = {{entry, exit}};
+-      }
+-      break;
+-    }
+-  }
+-  return best;
+-}
+-
+ struct Segment
+ {
+   float x, y, dx, dy, inverse_length_sq;
+ };
+ 
+-template<bool RunningProgress = false>
+ xt::xtensor<float, 1> scoreReference(
+   const CriticData & data, const std::vector<Segment> & segments,
+   float target_x, float target_y, float progress_scale, int trajectory_point_step,
+   float backward_penalty, float vx_max, float path_align_weight)
+ {
++  using Batch = xsimd::batch<float>;
+   const auto & traj = data.trajectories;
+   const size_t last_step = traj.x.shape(1) - 1;
+   const size_t step = std::max(trajectory_point_step, 1);
+   const size_t sample_count = last_step / step + 1;
+   xt::xtensor<float, 1> cost = xt::mean(xt::maximum(-data.state.vx, 0.0f), {1});
+   cost *= backward_penalty / std::max(vx_max, 0.5f);
+-  const auto count = traj.x.shape(0);
+-  for (size_t i = 0; i < count; ++i) {
+-    float progress = 0.0f;
+-    if constexpr (!RunningProgress) {
+-      progress = std::hypot(
+-        traj.x(i, last_step) - target_x,
+-        traj.y(i, last_step) - target_y) / progress_scale;
+-    }
+-
++  const float alignment_scale = path_align_weight / sample_count;
++  for (size_t i = 0; i < traj.x.shape(0); ++i) {
++    const float progress = std::hypot(
++      traj.x(i, last_step) - target_x, traj.y(i, last_step) - target_y) / progress_scale;
+     float alignment = 0.0f;
+-    for (size_t j = 0; j <= last_step; j += step) {
+-      const float x = traj.x(i, j);
+-      const float y = traj.y(i, j);
+-      if constexpr (RunningProgress) {
+-        const float dx = x - target_x;
+-        const float dy = y - target_y;
+-        progress += std::sqrt(dx * dx + dy * dy);
++    for (size_t j = 0; j < sample_count; j += Batch::size) {
++      std::array<float, Batch::size> xs{}, ys{};
++      const size_t lanes = std::min(Batch::size, sample_count - j);
++      for (size_t lane = 0; lane < lanes; ++lane) {
++        xs[lane] = traj.x(i, (j + lane) * step);
++        ys[lane] = traj.y(i, (j + lane) * step);
+       }
+-      float min_distance_sq = std::numeric_limits<float>::max();
++      const auto x = Batch::load_unaligned(xs.data());
++      const auto y = Batch::load_unaligned(ys.data());
++      // Each lane independently projects one sampled pose onto all segments.
++      Batch nearest{std::numeric_limits<float>::max()};
+       for (const auto & segment : segments) {
+-        const float dx = x - segment.x;
+-        const float dy = y - segment.y;
+-        const float fraction = std::clamp(
+-          (dx * segment.dx + dy * segment.dy) * segment.inverse_length_sq, 0.0f, 1.0f);
+-        const float ex = dx - fraction * segment.dx;
+-        const float ey = dy - fraction * segment.dy;
+-        min_distance_sq = std::min(min_distance_sq, ex * ex + ey * ey);
++        const auto dx = x - segment.x, dy = y - segment.y;
++        const auto fraction = xsimd::min(
++          Batch(1.0f), xsimd::max(Batch(0.0f),
++          (dx * segment.dx + dy * segment.dy) * segment.inverse_length_sq));
++        const auto ex = dx - fraction * segment.dx;
++        const auto ey = dy - fraction * segment.dy;
++        nearest = xsimd::min(nearest, ex * ex + ey * ey);
++      }
++      xsimd::sqrt(nearest).store_unaligned(xs.data());
++      for (size_t lane = 0; lane < lanes; ++lane) {
++        alignment += xs[lane];
+       }
+-      alignment += std::sqrt(min_distance_sq);
+-    }
+-    if constexpr (RunningProgress) {
+-      // Charge for distance to the short detour target throughout the rollout.
+-      // Delaying motion carries a cost even when two trajectories end together.
+-      progress /= progress_scale * sample_count;
+     }
+-    cost(i) += progress + path_align_weight * alignment / sample_count;
++    cost(i) += progress + alignment_scale * alignment;
+   }
+   return cost;
+ }
+@@ -260,6 +91,7 @@ void RouteProgressCritic::initialize()
+   float lookahead_distance;
+   getParam(lookahead_distance, "lookahead_distance", 5.5f, ParameterType::Static);
+   getParam(path_align_weight_, "path_align_weight", 0.35f);
++  getParam(running_progress_weight_, "running_progress_weight", 0.25f);
+   getParam(route_heading_weight_, "route_heading_weight", 0.0f);
+   getParam(route_heading_deadband_, "route_heading_deadband", 0.78539816f);
+   getParam(goal_approach_distance_, "goal_approach_distance", 1.4f);
+@@ -267,11 +99,6 @@ void RouteProgressCritic::initialize()
+   getParam(backward_penalty_, "backward_penalty", 1.5f);
+   getParam(trajectory_point_step_, "trajectory_point_step", 4);
+   getParam(power_, "cost_power", 1);
+-  getParam(enter_speed_, "enter_speed", 0.35, ParameterType::Static);
+-  getParam(exit_speed_, "exit_speed", 0.65, ParameterType::Static);
+-  getParam(blockage_distance_, "blockage_distance", 2.2, ParameterType::Static);
+-  getParam(gate_reset_distance_, "gate_reset_distance", 0.5, ParameterType::Static);
+-  getParam(gate_reset_angle_, "gate_reset_angle", 0.75, ParameterType::Static);
+ 
+   auto getParentParam = parameters_handler_->getParamGetter(parent_name_);
+   getParentParam(vx_max_, "vx_max", 2.2f);
+@@ -281,21 +108,7 @@ void RouteProgressCritic::initialize()
+   float model_dt;
+   getParentParam(time_steps, "time_steps", 50, ParameterType::Static);
+   getParentParam(model_dt, "model_dt", 0.05f, ParameterType::Static);
+-  double controller_frequency;
+-  getParentParam(controller_frequency, "controller_frequency", 0.0, ParameterType::Static);
+-  getParam(
+-    gate_reset_time_, "gate_reset_time",
+-    controller_frequency > 0.0 ? 2.0 / controller_frequency : 2.0 * model_dt,
+-    ParameterType::Static);
+-  if (!std::isfinite(enter_speed_) || !std::isfinite(exit_speed_) ||
+-    !std::isfinite(blockage_distance_) || !std::isfinite(gate_reset_distance_) ||
+-    !std::isfinite(gate_reset_angle_) || !std::isfinite(gate_reset_time_) ||
+-    enter_speed_ < 0.0 || exit_speed_ <= enter_speed_ || blockage_distance_ <= 0.0 ||
+-    gate_reset_distance_ <= 0.0 || gate_reset_angle_ <= 0.0 || gate_reset_time_ <= 0.0)
+-  {
+-    throw std::invalid_argument("Invalid RouteProgressCritic detour gate thresholds");
+-  }
+-  gate_frame_.reset();
++  field_frame_.reset();
+   const float horizon_distance = vx_max_ * time_steps * model_dt;
+   lookahead_distance_ = lookahead_distance <= 0.0f ? horizon_distance : lookahead_distance;
+   parameters_handler_->addDynamicParamCallback(
+@@ -313,13 +126,32 @@ void RouteProgressCritic::score(CriticData & data)
+   }
+ 
+   const auto & pose = data.state.pose.pose;
++  if (!field_frame_ || field_frame_->input != &data ||
++    field_frame_->sequence != data.solve_sequence)
++  {
++    field_frame_ = FieldFrame{&data, data.solve_sequence, false, 1.0f};
++    auto * layered = costmap_ros_->getLayeredCostmap();
++    if (layered != nullptr) {
++      const auto & map = *layered->getCostmap();
++      const float radius = layered->getInscribedRadius();
++      const bool track_unknown = layered->isTrackingUnknown();
++      const float x = pose.position.x, y = pose.position.y;
++      const auto blockage = LocalGeodesicField::routeBlockage(
++        map, radius, track_unknown, data.path, x, y, lookahead_distance_);
++      if (blockage && field_.build(
++          map, radius, track_unknown, data.path, x, y, lookahead_distance_, *blockage))
++      {
++        field_frame_->active = true;
++        field_frame_->reverse_scale = LocalGeodesicField::backwardPenaltyScale(
++          field_.flow(x, y), tf2::getYaw(pose.orientation));
++      }
++    }
++  }
++
+   const bool near_goal = utils::withinPositionGoalTolerance(
+     goal_approach_distance_, pose, data.goal, max_vertical_distance_);
+-  if (near_goal && data.iteration == 0) {
+-    gate_frame_.reset();
+-  }
+-  auto cost = near_goal ? scoreGoal(data) :
+-    (updateDetour(data) ? scoreDetour(data) : scoreRoute(data));
++  auto cost = field_frame_->active ? scoreGeodesic(data) :
++    (near_goal ? scoreGoal(data) : scoreRoute(data));
+   cost *= weight_;
+   if (power_ > 1u) {
+     data.costs += xt::pow(cost, power_);
+@@ -328,47 +160,6 @@ void RouteProgressCritic::score(CriticData & data)
+   }
+ }
+ 
+-bool RouteProgressCritic::updateDetour(CriticData & data)
+-{
+-  const auto & pose = data.state.pose;
+-  const auto & cached = gate_frame_;
+-  const bool same_input = cached && cached->input == &data && cached->path == &data.path;
+-  if (same_input && cached->sequence == data.solve_sequence && cached->pose == pose) {
+-    return cached->detour.has_value();
+-  }
+-  if (data.iteration != 0) {
+-    return false;
+-  }
+-
+-  bool was_active = false;
+-  if (same_input && cached->detour && data.solve_sequence - cached->sequence == 1 &&
+-    pose.header.frame_id == cached->pose.header.frame_id)
+-  {
+-    const auto & previous = cached->pose;
+-    const auto elapsed = rclcpp::Time(pose.header.stamp) - rclcpp::Time(previous.header.stamp);
+-    const double gap = elapsed.seconds();
+-    const auto & a = previous.pose.position;
+-    const auto & b = pose.pose.position;
+-    const double yaw_delta = tf2::getYaw(pose.pose.orientation) -
+-      tf2::getYaw(previous.pose.orientation);
+-    was_active = gap >= 0.0 && gap <= gate_reset_time_ &&
+-      std::hypot(b.x - a.x, b.y - a.y, b.z - a.z) <= gate_reset_distance_ &&
+-      std::abs(std::remainder(yaw_delta, 2.0 * M_PI)) <= gate_reset_angle_;
+-  }
+-
+-  gate_frame_ = GateFrame{&data, &data.path, data.solve_sequence, pose, std::nullopt};
+-  const auto & velocity = data.state.speed.linear;
+-  const double speed = data.measured_planar_speed ?
+-    *data.measured_planar_speed : std::hypot(velocity.x, velocity.y);
+-  if (std::isfinite(speed) && (was_active ? speed < exit_speed_ : speed <= enter_speed_)) {
+-    const auto & position = pose.pose.position;
+-    const Point robot{static_cast<float>(position.x), static_cast<float>(position.y)};
+-    gate_frame_->detour = detourReference(
+-      data.path, robot, *costmap_ros_, static_cast<float>(blockage_distance_), lookahead_distance_);
+-  }
+-  return gate_frame_->detour.has_value();
+-}
+-
+ xt::xtensor<float, 1> RouteProgressCritic::scoreRoute(CriticData & data) const
+ {
+   utils::setPathFurthestPointIfNotSet(data);
+@@ -422,43 +213,42 @@ xt::xtensor<float, 1> RouteProgressCritic::scoreRoute(CriticData & data) const
+   return cost;
+ }
+ 
+-xt::xtensor<float, 1> RouteProgressCritic::scoreDetour(CriticData & data) const
++xt::xtensor<float, 1> RouteProgressCritic::scoreGeodesic(const CriticData & data) const
+ {
+-  utils::setPathFurthestPointIfNotSet(data);
+-  utils::setPathCostsIfNotSet(data, costmap_ros_);
+-
+-  const auto & [entry, exit] = *gate_frame_->detour;
+-  const auto & position = gate_frame_->pose.pose.position;
+-  const Point robot{static_cast<float>(position.x), static_cast<float>(position.y)};
+-  std::vector<Segment> segments;
+-  segments.reserve(2);
+-  const auto add_segment = [&segments](const Point & start, const Point & end) {
+-      const Point delta = end - start;
+-      const float length_sq = delta.squaredNorm();
+-      segments.push_back({start.x(), start.y(), delta.x(), delta.y(),
+-          length_sq > 0.0f ? 1.0f / length_sq : 0.0f});
+-    };
+-
+-  // Keep the S2 short target and align along the checked approach and bypass.
+-  const float lead = static_cast<float>(
+-    costmap_ros_->getLayeredCostmap()->getCircumscribedRadius());
+-  const float distance_to_entry = (entry - robot).norm();
+-  const float local_lookahead = std::min(lookahead_distance_, std::max(2.0f * lead, 0.5f));
+-  Point target;
+-  if (distance_to_entry >= local_lookahead) {
+-    target = robot + (local_lookahead / distance_to_entry) * (entry - robot);
+-    add_segment(robot, target);
+-  } else {
+-    const Point after_entry = exit - entry;
+-    const float fraction = std::min(
+-      1.0f, (local_lookahead - distance_to_entry) / after_entry.norm());
+-    target = entry + fraction * after_entry;
+-    add_segment(robot, entry);
+-    add_segment(entry, target);
++  const auto & traj = data.trajectories;
++  const size_t last_step = traj.x.shape(1) - 1;
++  const size_t step = std::max(trajectory_point_step_, 1);
++  const float running_weight = std::clamp(running_progress_weight_, 0.0f, 1.0f);
++  const float inverse_scale = 1.0f / std::max(lookahead_distance_, 0.5f);
++  const float terminal_scale = (1.0f - running_weight) * inverse_scale;
++  const float running_scale = running_weight * inverse_scale / (last_step / step + 1);
++  const float deadband = std::clamp(route_heading_deadband_, 0.0f, M_PIF - 0.1f);
++  const float heading_scale = route_heading_weight_ / (M_PIF - deadband);
++  xt::xtensor<float, 1> cost = xt::mean(xt::maximum(-data.state.vx, 0.0f), {1});
++  cost *= field_frame_->reverse_scale * backward_penalty_ / std::max(vx_max_, 0.5f);
++
++  for (size_t i = 0; i < traj.x.shape(0); ++i) {
++    const float x = traj.x(i, last_step);
++    const float y = traj.y(i, last_step);
++    cost(i) += terminal_scale * field_.distance(x, y);
++    if (running_scale > 0.0f) {
++      float sum = 0.0f;
++      for (size_t j = 0; j <= last_step; j += step) {
++        sum += field_.distance(traj.x(i, j), traj.y(i, j));
++      }
++      cost(i) += running_scale * sum;
++    }
++    if (heading_scale > 0.0f) {
++      const auto [next_x, next_y] = field_.downhill(x, y);
++      if (next_x != x || next_y != y) {
++        const float heading = std::atan2(next_y - y, next_x - x);
++        const float error = std::abs(
++          std::remainder(heading - traj.yaws(i, last_step), 2.0f * M_PIF));
++        cost(i) += heading_scale * std::max(0.0f, error - deadband);
++      }
++    }
+   }
+-  return scoreReference<true>(
+-    data, segments, target.x(), target.y(), local_lookahead, trajectory_point_step_,
+-    backward_penalty_, vx_max_, path_align_weight_);
++  return cost;
+ }
+ 
+ xt::xtensor<float, 1> RouteProgressCritic::scoreGoal(const CriticData & data) const
+diff --git a/src/optimizer.cpp b/src/optimizer.cpp
+index d75dd50..a3c898e 100644
+--- a/src/optimizer.cpp
++++ b/src/optimizer.cpp
+@@ -295,7 +295,6 @@ void Optimizer::prepare(
+   state_.pose = robot_pose;
+   state_.speed = settings_.open_loop ? last_command_vel_ : robot_speed;
+   ++critics_data_.solve_sequence;
+-  critics_data_.measured_planar_speed = std::hypot(robot_speed.linear.x, robot_speed.linear.y);
+   path_ = utils::toTensor(plan);
+   costs_.fill(0.0f);
+   goal_ = goal;
+diff --git a/test/critics_tests.cpp b/test/critics_tests.cpp
+index ddb099a..6c9797e 100644
+--- a/test/critics_tests.cpp
++++ b/test/critics_tests.cpp
+@@ -14,6 +14,7 @@
+ // limitations under the License.
+ 
+ #include <chrono>
++#include <functional>
+ #include <thread>
+ 
+ #include "gtest/gtest.h"
+@@ -1436,7 +1437,7 @@ TEST_F(RouteProgressCriticTest, PenalizesMeanBackwardVelocityUsingParentLimit)
+   EXPECT_NEAR(costs(1) - costs(0), 10.0f * 1.5f * 0.2f / 2.0f, 1e-5f);
+ }
+ 
+-class RouteProgressGateTest : public RouteProgressCriticTest
++class RouteProgressFieldTest : public RouteProgressCriticTest
+ {
+ protected:
+   void SetUp() override
+@@ -1445,140 +1446,150 @@ protected:
+     rclcpp_lifecycle::State lstate;
+     costmap_ros->on_configure(lstate);
+     auto * layered = costmap_ros->getLayeredCostmap();
+-    layered->setFootprint(nav2_costmap_2d::makeFootprintFromRadius(0.24));
+-    layered->getCostmap()->resizeMap(220, 100, 0.05, -1.0, -2.5);
++    layered->setFootprint(nav2_costmap_2d::makeFootprintFromRadius(0.285));
++    map = layered->getCostmap();
++    map->resizeMap(240, 240, 0.05, -2.0, -2.5);
+     state.pose.pose.orientation.w = 1.0;
+     data.furthest_reached_path_point = 0;
+     trajectories.x = {{0.0f, 0.15f, 0.30f, 0.45f, 0.60f},
+       {0.0f, 0.15f, 0.30f, 0.45f, 0.60f}};
+     trajectories.y = {{0.0f, -0.12f, -0.24f, -0.36f, -0.48f},
+       {0.0f, 0.12f, 0.24f, 0.36f, 0.48f}};
+-    markObstacle(0.75);
+   }
+ 
+-  void markObstacle(double front, bool full_width = false)
++  void markObstacles(const std::function<bool(double, double)> & occupied)
+   {
+-    auto * map = costmap_ros->getLayeredCostmap()->getCostmap();
+-    for (unsigned int x = 0; x < map->getSizeInCellsX(); ++x) {
+-      for (unsigned int y = 0; y < map->getSizeInCellsY(); ++y) {
+-        double px, py;
+-        map->mapToWorld(x, y, px, py);
+-        const bool blocked = (px > front && px < front + 0.30 &&
+-          (full_width || std::abs(py) < 0.2)) || py > 0.45;
+-        map->setCost(x, y, blocked ? nav2_costmap_2d::LETHAL_OBSTACLE : 0);
++    for (unsigned int y = 0; y < map->getSizeInCellsY(); ++y) {
++      for (unsigned int x = 0; x < map->getSizeInCellsX(); ++x) {
++        double world_x, world_y;
++        map->mapToWorld(x, y, world_x, world_y);
++        map->setCost(x, y, occupied(world_x, world_y) ? nav2_costmap_2d::LETHAL_OBSTACLE : 0);
+       }
+     }
+   }
+ 
+-  void nextSolve(double vx, double vy = 0.0)
++  void scoreNewSolve()
+   {
+-    state.speed.linear.x = vx;
+-    state.speed.linear.y = vy;
+-    state.pose.header.stamp.nanosec += 50000000;
++    costs.fill(0.0f);
+     ++data.solve_sequence;
+     data.iteration = 0;
+-    costs.fill(0.0f);
+     critic.score(data);
+   }
+ 
+-  void expectBaselineScore() const
++  void expectRouteScore() const
+   {
+     const float expected = 10.0f * (
+       std::hypot(0.60f - 6.0f, 0.48f) / 5.5f + 0.35f * 0.48f / 2.0f);
+-    EXPECT_EQ(costs(0), expected);
+-    EXPECT_EQ(costs(1), expected);
++    EXPECT_NEAR(costs(0), expected, 1e-5f);
++    EXPECT_NEAR(costs(1), expected, 1e-5f);
+   }
+-};
+ 
+-TEST_F(RouteProgressGateTest, ActivatesFromRestForAnObstacleBetweenWaypoints)
+-{
+-  nextSolve(0.0);
+-  EXPECT_LT(costs(0), costs(1));
+-}
++  bool buildField(LocalGeodesicField & field) const
++  {
++    const auto & p = state.pose.pose.position;
++    const float radius = costmap_ros->getLayeredCostmap()->getInscribedRadius();
++    const auto blockage = LocalGeodesicField::routeBlockage(
++      *map, radius, false, path, p.x, p.y, 5.5f);
++    return blockage && field.build(*map, radius, false, path, p.x, p.y, 5.5f, *blockage);
++  }
+ 
+-TEST_F(RouteProgressGateTest, HighSpeedUsesExactBaselineScore)
+-{
+-  nextSolve(0.6, 0.8);
+-  expectBaselineScore();
++  nav2_costmap_2d::Costmap2D * map{nullptr};
++};
+ 
+-  // Open-loop rollouts can start at a speed different from the measured one.
+-  data.measured_planar_speed = 1.0;
+-  nextSolve(0.0);
+-  expectBaselineScore();
++TEST_F(RouteProgressFieldTest, ClearRouteSkipsFieldAndUsesPolylineProjection)
++{
++  markObstacles([](double x, double) {return x > 6.5;});
++  EXPECT_FALSE(LocalGeodesicField::routeBlockage(*map, 0.285f, false, path, 0.0f, 0.0f, 5.5f));
++  scoreNewSolve();
++  expectRouteScore();
+ }
+ 
+-TEST_F(RouteProgressGateTest, HysteresisPreservesEitherStateAndReleasesAtExitSpeed)
++TEST_F(RouteProgressFieldTest, BlockageBetweenWaypointsActivatesAtHighSpeed)
+ {
+-  nextSolve(0.5);
+-  expectBaselineScore();
+-  nextSolve(0.35);
+-  EXPECT_LT(costs(0), costs(1));
+-  nextSolve(0.5);
++  markObstacles([](double x, double y) {
++      return (x > 0.9 && x < 1.2 && std::abs(y) < 0.2) || (y > 0.65 && x < 1.8);
++  });
++  state.speed.linear.x = 1.0;
++  LocalGeodesicField field;
++  ASSERT_TRUE(buildField(field));
++  EXPECT_GT(field.flow(0.0f, 0.0f)[0], 0.0f);
++  scoreNewSolve();
+   EXPECT_LT(costs(0), costs(1));
+-  nextSolve(0.65);
+-  expectBaselineScore();
+-  nextSolve(0.5);
+-  expectBaselineScore();
+-}
+ 
+-TEST_F(RouteProgressGateTest, RequiresNearbyHardBlockageAndAClearDetour)
+-{
+-  nextSolve(0.0);
+-  ASSERT_LT(costs(0), costs(1));
+-  markObstacle(2.25);
+-  nextSolve(0.5);
+-  expectBaselineScore();
+-  nextSolve(0.0);
+-  expectBaselineScore();
+-  markObstacle(0.75, true);
+-  nextSolve(0.0);
+-  expectBaselineScore();
++  const auto previous = costs;
++  markObstacles([](double, double) {return false;});
++  costs.fill(0.0f);
++  data.iteration = 1;
++  critic.score(data);
++  EXPECT_EQ(costs(0), previous(0));
++  EXPECT_EQ(costs(1), previous(1));
++  scoreNewSolve();
++  expectRouteScore();
+ }
+ 
+-TEST_F(RouteProgressGateTest, IgnoresBlockageBehindTheRobotOnThePrunedPath)
++TEST_F(RouteProgressFieldTest, NativeInflationKeepsAnEightyCentimeterGapConnected)
+ {
+-  state.pose.pose.position.x = 1.5;
+-  nextSolve(0.0);
+-  expectBaselineScore();
++  markObstacles([](double x, double y) {
++      return x > 0.9 && x < 1.2 && (y < 0.22 || y > 1.02);
++  });
++  LocalGeodesicField field;
++  ASSERT_TRUE(buildField(field));
++  const float across = field.distance(1.05f, 0.65f);
++  EXPECT_LT(across, field.distance(0.0f, 0.0f));
++  EXPECT_NEAR(field.distance(0.99999f, 0.65f), field.distance(1.00001f, 0.65f), 1e-3f);
++  auto point = std::array<float, 2>{0.0f, 0.0f};
++  for (int i = 0; i < 120; ++i) {
++    const auto next = field.downhill(point[0], point[1]);
++    if (next[0] > 0.9 && next[0] < 1.2) {
++      EXPECT_GT(next[1], 0.22 + 0.285);
++      EXPECT_LT(next[1], 1.02 - 0.285);
++    }
++    point = next;
++  }
++  EXPECT_GT(point[0], 5.0f);
+ }
+ 
+-TEST_F(RouteProgressGateTest, ReusesFirstIterationOnlyWithinTheSameSolve)
++TEST_F(RouteProgressFieldTest, RearwardFlowRelaxesReverseCostAndForwardFlowKeepsFullCost)
+ {
+-  nextSolve(0.0);
+-  ASSERT_LT(costs(0), costs(1));
+-  const auto active_costs = costs;
+-  markObstacle(0.75, true);
+-  costs.fill(0.0f);
+-  data.iteration = 1;
+-  critic.score(data);
+-  EXPECT_EQ(costs(0), active_costs(0));
+-  EXPECT_EQ(costs(1), active_costs(1));
++  state.pose.pose.position.x = 0.05;
++  state.pose.pose.position.y = 0.05;
++  markObstacles([](double x, double y) {
++      const bool side = (y >= 0.40 && y < 0.55) || (y >= -0.45 && y < -0.30);
++      return (x > -0.85 && x < 0.65 && side) ||
++             (x >= 0.5 && x < 0.65 && y >= -0.45 && y < 0.55);
++  });
++  LocalGeodesicField field;
++  ASSERT_TRUE(buildField(field));
++  const auto flow = field.flow(0.05f, 0.05f);
++  EXPECT_NEAR(flow[0], -1.0f, 1e-6f);
++  EXPECT_FLOAT_EQ(LocalGeodesicField::backwardPenaltyScale(flow, 0.0f), 0.0f);
++  EXPECT_NEAR(LocalGeodesicField::backwardPenaltyScale(flow, M_PIF / 3.0f), 0.5f, 1e-6f);
++  EXPECT_FLOAT_EQ(LocalGeodesicField::backwardPenaltyScale(flow, M_PIF), 1.0f);
++
++  trajectories.y.fill(0.05f);
++  trajectories.x = {{0.05f, 0.05f, 0.05f, 0.05f, 0.05f},
++    {0.05f, -0.05f, -0.15f, -0.25f, -0.35f}};
++  scoreNewSolve();
++  const float reverse_without_penalty = costs(1);
++  xt::view(state.vx, 1, xt::all()) = -0.5f;
++  scoreNewSolve();
++  EXPECT_FLOAT_EQ(costs(1), reverse_without_penalty);
++  EXPECT_LT(costs(1), costs(0));
+ 
+-  costs.fill(0.0f);
+-  ++data.solve_sequence;
+-  critic.score(data);
+-  expectBaselineScore();
+-  nextSolve(0.0);
+-  expectBaselineScore();
++  tf2::Quaternion orientation;
++  orientation.setRPY(0.0, 0.0, M_PI);
++  state.pose.pose.orientation = tf2::toMsg(orientation);
++  scoreNewSolve();
++  EXPECT_NEAR(costs(1) - reverse_without_penalty, 10.0f * 1.5f * 0.5f / 2.0f, 1e-5f);
+ }
+ 
+-TEST_F(RouteProgressGateTest, ClearsHysteresisAfterSkippedFramesOrPoseJumps)
++TEST_F(RouteProgressFieldTest, DisconnectedGoalFallsBackToPolylineProjection)
+ {
+-  nextSolve(0.0);
+-  ASSERT_LT(costs(0), costs(1));
+-  ++data.solve_sequence;
+-  nextSolve(0.5);
+-  expectBaselineScore();
+-  nextSolve(0.0);
+-  ASSERT_LT(costs(0), costs(1));
+-  state.pose.header.stamp.nanosec += 150000000;
+-  nextSolve(0.5);
+-  expectBaselineScore();
+-  nextSolve(0.0);
+-  ASSERT_LT(costs(0), costs(1));
+-  state.pose.pose.position.z = 1.0;
+-  nextSolve(0.5);
+-  expectBaselineScore();
++  markObstacles([](double x, double) {return x > 0.9 && x < 1.2;});
++  LocalGeodesicField field;
++  EXPECT_FALSE(buildField(field));
++  scoreNewSolve();
++  expectRouteScore();
+ }
+ 
+ TEST_F(RouteProgressCriticTest, PrefersConvergingToGoalPositionAndYaw)

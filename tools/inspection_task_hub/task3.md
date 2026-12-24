@@ -1538,3 +1538,68 @@ intent-safety-guard 目前在 D1M-B 实机测试过，我现在想在 X30-C (其
 2. 你现在在开发机，实际模块跑在端侧上
 3. 当前 multi_map_nav2 具备事件式重规划的选项
 4. 请分析事件式重规划是如何实现的，事件如何触发，简要说明
+
+## local_planner->mpc
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. local_planner 是我当前使用的局部规划器
+4. 我想新增一个局部规划器，基于 /home/jazzy/Workspace1/nav_ws/src/nav2/navigation2/nav2_mppi_controller
+5. mppi 规划器需要适配我当前的导航栈
+可行性和工作量如何，简要说明
+
+说明:
+1. 端侧 D1M-B: ssh cat@10.0.40.237(密码: cat) 可供你后续使用和验证
+2. 不需要 UWB 功能功能
+3. 不是替代 local_planner，而是在 inspection_bringup 新增可选择项
+4. 扩展性希望能够支持后续修改 mppi 算法本身
+5. /home/jazzy/Workspace/algor_ws/analysis 包含我录制的一些数据集
+6. 具体避障能力可以先对齐 local_planner turn_feasible d1m 的配置
+分析可行性，简要说明
+
+方案:
+1. 你提供分步方案并负责验收，具体执行让 codex cli 去做；确实可行的内容分步 commit 和上传 origin(上传 yongqingzs public 仓库)
+2. 你也许可以设置多个 codex cli 子代理给你并行工作，以提高效率
+请完成
+
+如果涉及到现有模块的修改，请在其 dev-mppi 分支完成(从最新 dev 切出)；如果是新模块，在主分支先直接修改；commit 格式参考之前 inspection_bringup
+之前的提交
+
+问题:
+1. 我听着 mppi 和原版 local 对障碍物的处理方式似乎完全不同？原版 local 似乎没有局部 cost 地图，而是用 griddmapper 提供的; mppi 现在不是么
+
+
+## scan_local_planner
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. local_planner 是我当前使用的局部规划器
+4. 我想新增一个局部规划器，基于 /home/jazzy/Workspace1/nav_ws/src/ego/SCAN-Planner
+5. 新规划器需要适配我当前的导航栈；我的想法是适配主要是路径生成；其他主要还是依赖现有导航栈
+分析可行性和合理性，简要说明
+
+补充说明:
+1. 可以复用 local_planner 的实现，但不要依赖它
+2. 尽量像 local_planner 一样去除对 /tf 的依赖
+3. 先在开发机实现和测试，端侧目前关闭状态
+4. 你负责制定分步方案、监督和验收，具体执行让 codex cli 完成
+5. 项目名称不要叫 scan_local_planner(不要用 scan)
+6. 分步验收后分步 commit 和上传 origin(yongqingzs public); commit 格式参照 inspection_bringup 最近几次提交
+7. 验证可以使用 /home/jazzy/Workspace/algor_ws/analysis 里的开环数据集以及 mppi 里的闭环仿真验证
+请实施
+
+## 技术架构图、技术路线图
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. 根据 ~/Workspace 下内容，需要完成技术架构图和技术路线图
+4. 图里面还要包含一些未来的待开发项
+- 世界模型: 用作机器人导航的安全兜底(升级版)，能够完成复杂、动态场景的安全停车、避让
+- 多机协同的实际场景落地
+5. 请分析图的方案，简要说明
+
+
+## FHZN-C 刚才出现"导航未响应"错误
+1. ~/Workspace 下是任务调度、平台交互相关模块；导航栈；驱动相关模块
+2. 你现在在开发机，实际模块跑在端侧上
+3. FHZN-C 刚才出现"导航未响应"错误
+- FHZN-C(运行任务调度): ssh cat@121.41.75.74 -p 20011(密码: cat)
+- X30-C(运行导航): ssh cat@192.168.2.99(密码: cat，需要经过 FHZN-C 跳转)
+4. 请分析原因，简要说明

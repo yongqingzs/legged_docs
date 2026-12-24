@@ -212,3 +212,44 @@ ros2 bag record -o ~/bags/d1m_horizon1_$(date +%m%d_%H%M%S) \
   /tf \
   /tf_static
 ```
+
+
+## 实机测试 mppi
+```bash
+ros2 bag record -o ~/bags/mppi_d1m_$(date +%m%d_%H%M) \
+   /odometry_horizon /plan /terrain_map /localization_health /robot_gait_state \
+   /intent_safety_guard/stop_request \
+   /local_path /optimal_trajectory /local_costmap/costmap \
+   /local_planner/navigation_state /local_planner/goal_state \
+   /local_planner/motion_block_state /local_planner/replan_request \
+   /local_planner/turn_path_preview /local_planner/clear_path_preview \
+   /cmd_vel_nav /cmd_vel
+```
+
+### 实机测试 bspline
+```bash
+ros2 bag record -o ~/bags/elastic_$(date +%Y%m%d_%H%M%S) \
+  --topics \
+  /odometry_horizon \
+  /terrain_map \
+  /plan \
+  /multi_map_nav/event_plan \
+  /multi_map_nav/event_path_lease \
+  /localization_health \
+  /localization_reset \
+  /robot_gait_state \
+  /local_path \
+  /local_planner/turn_path_preview \
+  /local_goal \
+  /local_goal_body \
+  /local_planner/goal_state \
+  /local_planner/navigation_state \
+  /local_planner/motion_block_state \
+  /local_planner/replan_request \
+  /local_planner/global_blockage \
+  /navigation/obstacle_policy_state \
+  /cmd_vel_nav \
+  /cmd_vel \
+  /cmd_vel_guard/status \
+	/cmd_vel_guard/diagnostics
+```
