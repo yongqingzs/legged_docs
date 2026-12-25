@@ -1,0 +1,54 @@
+You are running an isolated A/B experiment on `gmppi_local_planner` (detached HEAD at `v0.2.1` / `91cf9f6`).
+
+Workspace: `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_arc_route`
+Repo: `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_arc_route/src/gmppi_local_planner`
+Report output: `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_arc_route.json`
+Snapshots:
+- `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/maze_snapshot_1312.json` (U-maze stall bag `mppi_vel_1224_1312` t=52.07s)
+- `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/narrow_snapshot_1043.json` (narrow corridor bag `mppi_vel_1224_1043` t=35.08s)
+
+Environment constraints:
+- Bind benchmark timing to CPU cores `0-3` using `taskset -c 0-3`.
+- Use `ROS_DOMAIN_ID=51`.
+- Do NOT touch any repo outside your workspace. Do NOT git commit or push.
+- Build with:
+  `colcon build --packages-select gmppi_local_planner --cmake-args -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE=/usr/bin/python3`
+- Run tests with `colcon test --packages-select gmppi_local_planner && colcon test-result --verbose`.
+
+## Problem Statement (verified from real D1M-B bag `mppi_vel_1224_1312`)
+At `t=52.07s`, the robot sits at `(4.073, -9.464, yaw=-89.7°)` facing South down a clear `0.98~1.19 m` straight corridor.
+The global `/plan` goes South `1.5 m`, turns East through a `0.325 m` half-width slot (`(4.63~5.13, -11.12)`), then goes North around a double wall.
+Because `lookahead_distance: -1.0` expands to `5.5 m`, `RouteProgressCritic::scoreRoute()` picks target `(5.58, -8.42)` behind the double wall (bearing `+124.4°` left-rear of the robot).
+- `scoreRoute()` computes Euclidean distance from trajectory end to that single `5.5 m` target: moving South (`FWD 0.20~0.60`) INCREASES Euclidean distance (`+2.92` to `+10.16` penalty).
+- `route_heading` computes yaw error to that same `5.5 m` straight-line vector: `TURN L` scores `+4.43` vs `FWD 0.40` scoring `+23.73` vs `STOP` scoring `+13.39`.
+- Result: robot stalls for 26s until `no_progress` replan.
+
+## Experiment Variant: `ARC-ROUTE` (clean, generic, zero-regression)
+Modify `src/critics/route_progress_critic.cpp` (and header only if needed):
+1. Extract the existing SIMD polyline arc-length/distance projection logic from `scoreGuide()` into a clean shared helper (e.g., `scorePolylineProgress(...)`). Keep the implementation tight and fast—do NOT duplicate code.
+2. Change `RouteProgressCritic::scoreRoute()` to score **along-path arc-length progress** using that shared helper over the clipped reference path segments `[furthest_idx, target_idx]` (same `lookahead_distance` window, same `trajectory_point_step`, same `backward_penalty` and `path_align_weight` semantics).
+   - Pay attention to normalization so progress cost magnitude remains balanced relative to `path_align_weight`, `route_heading_weight`, `Terrain25DCritic`, and `TwirlingCritic` in both straight cruising and short/curved routes.
+   - Document clearly whether progress is averaged across sampled trajectory points (like `scoreGuide`) or evaluated at terminal/horizon points, and verify `FWD` beats `STOP / BACK / TURN` cleanly on the maze snapshot.
+3. Fix `route_heading` inside `scoreRoute()` so it does NOT point through walls at the `5.5 m` endpoint: compute the reference heading from the **local forward direction along the clipped route** (e.g., tangent/chord from the closest/furthest point over a short local arc, such as `min(arc_length, 1.5 m)` or the matched segment direction). Keep the existing `route_heading_deadband` (60°) and `route_heading_weight` (0.50).
+4. Do NOT change `firstRouteBlockage()`, `GuideGrid`, or `Terrain25DCritic` in this variant (`ARC-ROUTE` isolates the `scoreRoute` fix).
+5. Add focused unit tests in `test/critics_tests.cpp` covering a U-shaped / hairpin reference path where the `5.5 m` lookahead point lies behind/beside a wall relative to the robot: assert that forward rollout along the corridor strictly beats `STOP`, `BACK`, and `TURN_LEFT` (turning toward the across-wall endpoint).
+
+## Verification & Benchmark Requirements
+1. Build Release and run `colcon test`. Note any pre-existing lint failures (`cpplint`/`uncrustify`) separately from unit tests.
+2. Write a temporary C++ benchmark executable (in your scratch/build dir, NOT left in git diff!) that loads BOTH `maze_snapshot_1312.json` and `narrow_snapshot_1043.json` and runs:
+   - Probe scores for `STOP`, `FWD 0.15/0.20/0.40/0.60`, `BACK 0.15/0.25`, `TURN L 0.3`, `TURN R 0.3` on `maze_snapshot_1312.json` (both `RouteProgressCritic` alone and combined with `Terrain25DCritic` if easy, clearly labeled).
+   - Paired latency benchmark (`900 x 50` trajectories, 200 iterations after 20 warmups, `trajectory_point_step=4`, `lookahead_distance=5.5 m`, bound to `taskset -c 0-3`) comparing:
+     - **Baseline (`scoreRoute` original Euclidean distance + 5.5m heading)** vs **`ARC-ROUTE`** on:
+       1. `maze_1312` (280-pose path, clipped ~112 segments)
+       2. `narrow_1043` (43-pose path)
+       3. `open_straight` (straight 100-pose path)
+     - Report `p50_ms`, `p95_ms`, `delta_p50_ms`, `delta_p95_ms`.
+   - Note: check `scoreRoute()` latency carefully! If the clipped path has ~112 segments, running `scoreGuide`-style nested loops (`sample_count * segments`) could be slower than `scoreRoute`'s single-endpoint distance if you aren't careful. Measure it honestly! If naive projection is slower, optimize cleanly (e.g., evaluate arc progress using `SegmentBatch` SIMD or only project terminal + sparse samples, or simplify collinear/decimate segments within the clipped window without losing accuracy) so normal-case `p50/p95` does NOT regress.
+3. Write a concise structured JSON report to `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_arc_route.json` containing:
+   - `variant`: `"ARC-ROUTE"`
+   - `files_changed` & `diff_stat`
+   - `build_ok`, `ctest_summary`
+   - `maze_probes` (exact cost breakdown for each action)
+   - `latency_ms` (baseline vs variant for all 3 scenarios)
+   - `design_notes` & `risks`
+4. End with a short summary in stdout.

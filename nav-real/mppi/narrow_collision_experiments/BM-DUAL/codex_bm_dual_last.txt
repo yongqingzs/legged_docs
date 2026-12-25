@@ -1,0 +1,20 @@
+Implemented BM-DUAL with `soft_footprint_padding` defaulting to `0.0` and `soft_padding_cost` defaulting to `6.0`. Zero padding reproduced BM-RECT’s workload collision counts and pose verdicts. Positive padding uses the inset polygon for hard collisions and recovery, then applies a horizon-averaged penalty for sampled outer-band contact. Both layers share one obstacle pack. Candidate hits use exact row refinement and bitwise intersection, with no per-cell polygon tests.
+
+On the aligned narrow-corridor workload, BM-DUAL cleared **283 of 900** trajectories versus **42 of 900** for BM-RECT. Median scoring rose from **1.000 ms to 2.284 ms**. Median obstacle packing stayed near **0.012 ms**.
+
+### CPU 0 benchmark
+
+Each cell shows **p50 / p95 / max in ms · collided / 900**. All variants used the same trajectories, with 200 measured runs after 20 warmups.
+
+| Workload | Baseline `ca8db4c` | BM-RECT | BM-DUAL |
+|---|---:|---:|---:|
+| `open_random` | 0.624 / 0.683 / 0.736 · 0/900 | 0.923 / 0.981 / 1.038 · 0/900 | 0.920 / 0.955 / 1.055 · 0/900 |
+| `open_corridor_aligned` | 0.626 / 0.677 / 0.738 · 0/900 | 0.926 / 0.984 / 1.027 · 0/900 | 0.925 / 0.962 / 1.004 · 0/900 |
+| `narrow_random` | 1.119 / 1.183 / 1.294 · 549/900 | 1.910 / 1.980 / 2.058 · 542/900 | 2.673 / 2.768 / 2.888 · 488/900 |
+| `narrow_corridor_aligned` | 0.565 / 0.591 / 0.605 · 900/900 | 1.000 / 1.038 / 1.084 · 858/900 | 2.284 / 2.373 / 2.424 · 617/900 |
+
+BM-DUAL cleared `dyaw = -45°` and `/plan` tangent index `0` at a cost of `32.222` each. Both were hard collisions in BM-RECT. The report contains every requested yaw and tangent verdict and cost. [JSON report](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_bm_dual.json) · [Benchmark source](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_bm_dual/bench_dual.cpp)
+
+The isolated Release build passed. CTest passed **20 of 22 entries**, including all functional and unit tests and adapter integration. The two failures were pre-existing `cpplint` and `uncrustify` findings, with zero new findings in either. [CTest log](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_bm_dual/log/ctest_bm_dual.log)
+
+`git diff --stat` against `ca8db4c`, including the existing BM-RECT changes, reported **3 files changed, 728 insertions, 107 deletions**.

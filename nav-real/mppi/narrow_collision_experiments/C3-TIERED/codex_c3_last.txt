@@ -1,0 +1,22 @@
+Implemented C3-TIERED with polygon-clipped core radii, conservative grid-distance margins, and an interior-cell fallback for enclosed obstacles.
+
+152 unit tests and adapter integration pass. Full CTest retains two failing lint suites with findings reproduced on `ca8db4c`.
+
+| Workload | p50 | p95 | max |
+|---|---:|---:|---:|
+| Open random | 0.625 | 0.654 | 0.714 |
+| Open aligned | 0.624 | 0.649 | 0.671 |
+| Snapshot random | 5.141 | 5.273 | 5.412 |
+| Snapshot aligned | 5.039 | 5.174 | 5.293 |
+
+Times are milliseconds, pinned to CPU 8.
+
+Yaw offsets through −30° are clear. −45° and −60° collide. Plan index 0 collides. All other requested indices are clear.
+
+[JSON report with baseline comparison](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_c3_tiered.json)
+
+```text
+ src/critics/terrain_25d_critic.cpp | 130 +++++++++++++++++++++++++++++++++----
+ test/critics_tests.cpp            |  98 ++++++++++++++++++++++++++++
+ 2 files changed, 215 insertions(+), 13 deletions(-)
+```

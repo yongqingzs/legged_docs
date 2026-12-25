@@ -1,0 +1,16 @@
+Implemented LAZY-BM in `wt_lazy_bm`. The original three-circle evaluator runs first. When the batch falls below the feasible threshold, the critic reuses the distance field, packs obstacles once for the frame, and rescores with one inset footprint mask and a continuous padding penalty. It adds only the selected batch’s costs to `data.costs`.
+
+The isolated Release build passed. CTest passed **20 of 22 entries**, including every unit, functional, and adapter integration test. `cpplint` and `uncrustify` reported only pre-existing findings. Two adapter recovery fixtures set the inset to zero to preserve the hard contact needed to exercise optimizer failure. [CTest log](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_lazy_bm/log/ctest_lazy_bm.log)
+
+**CPU 0 benchmark** — 200 measured runs after 20 warmups, with identical 900 × 50 trajectories and the frame-0 distance-field rebuild included.
+
+| Workload | Baseline p50 / p95 / max (ms) | LAZY-BM p50 / p95 / max (ms) | Collided out of 900, baseline → LAZY-BM | LAZY-BM fallback |
+|---|---:|---:|---:|---|
+| `open_random` | 0.635 / 0.751 / 3.556 | 0.621 / 0.737 / 1.152 | 0 → 0 | false |
+| `open_corridor_aligned` | 0.623 / 0.655 / 0.738 | 0.613 / 0.646 / 0.674 | 0 → 0 | false |
+| `narrow_random` | 1.115 / 1.171 / 1.242 | 1.107 / 1.165 / 1.315 | 549 → 549 | false |
+| `narrow_corridor_aligned` | 0.612 / 0.642 / 0.694 | 2.188 / 2.254 / 2.337 | 900 → 617 | true |
+
+Every fast-path cost matched `ca8db4c` exactly, with **no measured median overhead**. The fallback recovered **283** aligned narrow-corridor trajectories and cleared `dyaw = −45°` and `/plan` index `0`. The report includes all requested yaw and plan probe costs, collision results, and fallback flags. [JSON report](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_lazy_bm.json) · [Benchmark source](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_lazy_bm/bench_lazy.cpp)
+
+`git diff --stat` — 4 files changed, 834 insertions, 96 deletions.

@@ -1,0 +1,230 @@
+{
+  "variant": "ARC-BLOCKAGE",
+  "baseline_ref": "v0.2.1 / 91cf9f6",
+  "files_changed": [
+    "src/critics/route_progress_critic.cpp",
+    "test/critics_tests.cpp"
+  ],
+  "diff_stat": {
+    "src/critics/route_progress_critic.cpp": {
+      "insertions": 142,
+      "deletions": 166
+    },
+    "test/critics_tests.cpp": {
+      "insertions": 80,
+      "deletions": 11
+    }
+  },
+  "build_ok": true,
+  "ctest_summary": {
+    "baseline": {
+      "functional": {
+        "targets": 15,
+        "cases": 157,
+        "failures": 0,
+        "errors": 0,
+        "critics_tests": 65
+      },
+      "lint_failures": {
+        "cpplint": 10,
+        "uncrustify": 9
+      },
+      "cppcheck_skipped": 89
+    },
+    "variant": {
+      "functional": {
+        "targets": 15,
+        "cases": 160,
+        "failures": 0,
+        "errors": 0,
+        "critics_tests": 68
+      },
+      "lint_failures": {
+        "cpplint": 10,
+        "uncrustify": 9
+      },
+      "cppcheck_skipped": 89,
+      "failed_targets": [
+        "cpplint",
+        "uncrustify"
+      ],
+      "colcon_test_result": "465 tests, 0 errors, 21 failures, 89 skipped"
+    },
+    "route_progress_tests_passed": 19,
+    "passable_slot_test_fails_when_only_old_trigger_is_restored": true
+  },
+  "guide_trigger_check": {
+    "maze_1312": {
+      "baseline": {
+        "plan_guide_calls": 200,
+        "successful_solves": 0,
+        "triggered": true,
+        "updateGuide_ms": {
+          "p50": 0.0914,
+          "p95": 0.098206
+        }
+      },
+      "variant": {
+        "plan_guide_calls": 0,
+        "successful_solves": 0,
+        "triggered": false,
+        "updateGuide_ms": {
+          "p50": 0.020737,
+          "p95": 0.021009999999999997
+        }
+      }
+    },
+    "narrow_1043": {
+      "baseline": {
+        "plan_guide_calls": 200,
+        "successful_solves": 0,
+        "triggered": true,
+        "updateGuide_ms": {
+          "p50": 0.37507799999999997,
+          "p95": 0.38987099999999997
+        }
+      },
+      "variant": {
+        "plan_guide_calls": 0,
+        "successful_solves": 0,
+        "triggered": false,
+        "updateGuide_ms": {
+          "p50": 0.012247,
+          "p95": 0.012417
+        }
+      }
+    }
+  },
+  "maze_probes": {
+    "STOP": {
+      "baseline": 54.10133,
+      "variant": 54.376476
+    },
+    "FWD 0.15": {
+      "baseline": 59.035236,
+      "variant": 50.943764
+    },
+    "FWD 0.20": {
+      "baseline": 60.721588,
+      "variant": 49.802464
+    },
+    "FWD 0.40": {
+      "baseline": 67.619431,
+      "variant": 45.260475
+    },
+    "FWD 0.60": {
+      "baseline": 74.694916,
+      "variant": 40.726196
+    },
+    "BACK 0.15": {
+      "baseline": 54.536575,
+      "variant": 61.831867
+    },
+    "BACK 0.25": {
+      "baseline": 55.032093,
+      "variant": 66.803375
+    },
+    "TURN L 0.3": {
+      "baseline": 45.148869,
+      "variant": 54.376476
+    },
+    "TURN R 0.3": {
+      "baseline": 63.053799,
+      "variant": 54.376476
+    }
+  },
+  "latency_ms": {
+    "maze_1312": {
+      "baseline": {
+        "p50": 0.267546,
+        "p95": 0.27558099999999996
+      },
+      "variant": {
+        "p50": 0.097435,
+        "p95": 0.10457599999999999
+      }
+    },
+    "narrow_1043": {
+      "baseline": {
+        "p50": 0.444862,
+        "p95": 0.461051
+      },
+      "variant": {
+        "p50": 0.091199,
+        "p95": 0.095484
+      }
+    },
+    "open_straight": {
+      "baseline": {
+        "p50": 0.156138,
+        "p95": 0.162074
+      },
+      "variant": {
+        "p50": 0.068272,
+        "p95": 0.070562
+      }
+    }
+  },
+  "latency_ms_with_precomputed_path_caches": {
+    "maze_1312": {
+      "baseline": {
+        "p50": 0.247307,
+        "p95": 0.25555
+      },
+      "variant": {
+        "p50": 0.078626,
+        "p95": 0.08596999999999999
+      }
+    },
+    "narrow_1043": {
+      "baseline": {
+        "p50": 0.436816,
+        "p95": 0.45065299999999997
+      },
+      "variant": {
+        "p50": 0.08236099999999999,
+        "p95": 0.08867499999999999
+      }
+    },
+    "open_straight": {
+      "baseline": {
+        "p50": 0.135799,
+        "p95": 0.14210599999999998
+      },
+      "variant": {
+        "p50": 0.05032,
+        "p95": 0.053218999999999995
+      }
+    }
+  },
+  "benchmark": {
+    "cpu_affinity": "taskset -c 4-7",
+    "ros_domain_id": 52,
+    "build": "Release",
+    "iterations_per_timing": 200,
+    "warmup_per_timing": 20,
+    "trajectory_shape": [
+      900,
+      50
+    ],
+    "model_dt_s": 0.05,
+    "percentile_method": "nearest rank",
+    "inscribed_radius_m": 0.285,
+    "path_points": {
+      "maze_1312": 117,
+      "narrow_1043": 43,
+      "open_straight": 121
+    },
+    "inputs": "Snapshot poses, lethal cells and routes, clipped from the nearest waypoint to the 6 m prune limit and map bounds. Open straight uses a synthetic 0.05 m-spaced route. Seeded constant body-frame velocities generate the same trajectories in both arms. Probes use the stated constant linear or angular velocity.",
+    "timing": "Each measurement advances solve_sequence and uses iteration 0. Primary score timing includes route cache computation; the secondary measurement prepopulates both optional caches. Guide timing counts entries to planGuide separately from successful guides."
+  },
+  "design_notes": [
+    "The trigger measures against occupied cell edges using hypot(inscribed_radius, half the sample spacing), or approximately 0.285274 m at 0.05 m map resolution. The sub-millimeter allowance covers a closest point between samples.",
+    "The target waypoint still comes from the lookahead beyond furthest_idx. Remaining progress is target arc minus the terminal projection arc. The robot-clipped prefix supplies negative progress relative to furthest_idx for rollouts behind it.",
+    "Heading uses the tangent of the terminal projection segment and the configured deadband. Adjacent collinear route legs are merged within a small floating-point tolerance. The guide and route share projection, sampled alignment and backward-velocity cost. Guide progress remains averaged over rollout samples."
+  ],
+  "risks": [
+    "A genuinely blocked route without a usable detour can still rebuild its guide once per solve. Snapshot timings cover lethal cells with synthetic rollouts; obstacle inflation and closed-loop robot behavior were outside this experiment.",
+    "Nearest-segment projection can switch branches when a rollout crosses an overlapping path or gets closer to a neighboring return leg."
+  ]
+}

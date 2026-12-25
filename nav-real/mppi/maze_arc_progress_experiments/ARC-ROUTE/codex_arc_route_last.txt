@@ -1,0 +1,11 @@
+ARC-ROUTE is implemented. All four forward speeds beat STOP, BACK, and both turns on the maze snapshot, including with Terrain25D and Twirling costs. With the route window computed from the rollouts, even the slowest forward probe beat the best competing action by 2.49 combined cost points.
+
+| Scenario | Baseline p50 / p95 | ARC-ROUTE p50 / p95 |
+|---|---:|---:|
+| Maze | 0.271 / 0.296 ms | 0.062 / 0.069 ms |
+| Narrow corridor | 0.281 / 0.301 ms | 0.065 / 0.073 ms |
+| Open straight | 0.259 / 0.285 ms | 0.033 / 0.035 ms |
+
+The route scorer uses terminal arc progress and a local heading. It also matches rollout endpoints independently when filling the furthest-point cache, after the maze replay exposed a jump to the return leg.
+
+The Release build, all 158 GoogleTests, and the adapter integration test passed. The only CTest failures were the pre-existing `cpplint` and `uncrustify` findings. Verification used snapshot rollouts and did not include a closed-loop robot run. [JSON report](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_arc_route.json)

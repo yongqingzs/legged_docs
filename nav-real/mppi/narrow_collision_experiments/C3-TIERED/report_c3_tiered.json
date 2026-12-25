@@ -1,0 +1,366 @@
+{
+  "footprint": [
+    [
+      0.55,
+      0.285
+    ],
+    [
+      0.55,
+      -0.285
+    ],
+    [
+      -0.55,
+      -0.285
+    ],
+    [
+      -0.55,
+      0.285
+    ]
+  ],
+  "latency_ms": {
+    "open_corridor_aligned": {
+      "colliding_trajectories": 0,
+      "max": 0.67126,
+      "p50": 0.623903,
+      "p95": 0.6488889999999999
+    },
+    "open_random": {
+      "colliding_trajectories": 0,
+      "max": 0.713946,
+      "p50": 0.6252369999999999,
+      "p95": 0.654474
+    },
+    "snapshot_corridor_aligned": {
+      "colliding_trajectories": 858,
+      "max": 5.293443,
+      "p50": 5.0388969999999995,
+      "p95": 5.173514
+    },
+    "snapshot_random": {
+      "colliding_trajectories": 542,
+      "max": 5.411833,
+      "p50": 5.14054,
+      "p95": 5.273092999999999
+    }
+  },
+  "loaded_libraries": [
+    "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/install/gmppi_local_planner/lib/libgmppi_local_planner_critics.so",
+    "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/install/gmppi_local_planner/lib/libgmppi_local_planner_core.so"
+  ],
+  "method": {
+    "collision_status": "Constant 16-step rollout extends past the recovery window.",
+    "corridor_aligned": "Rollouts follow plan indices 0..49 with fixed lateral offset uniform [-0.20,0.20] m and heading jitter uniform [-0.08,0.08] rad.",
+    "includes_clearance_rebuild": true,
+    "iteration": 0,
+    "random": "Linear rollouts with endpoint dx/dy uniform [-1.5,1.5] m and yaw offset uniform [-pi,pi].",
+    "runs": 200,
+    "seed": 1043,
+    "steps": 50,
+    "trajectories": 900,
+    "warmup": 20
+  },
+  "plan_checks": [
+    {
+      "collided": true,
+      "index": 0,
+      "yaw_rad": 1.9042750455776312
+    },
+    {
+      "collided": false,
+      "index": 4,
+      "yaw_rad": 1.0651173839424943
+    },
+    {
+      "collided": false,
+      "index": 8,
+      "yaw_rad": 0.29799532633847564
+    },
+    {
+      "collided": false,
+      "index": 12,
+      "yaw_rad": 0.13552771398549035
+    },
+    {
+      "collided": false,
+      "index": 16,
+      "yaw_rad": 0.13552771398552602
+    },
+    {
+      "collided": false,
+      "index": 20,
+      "yaw_rad": 0.1355277139854905
+    },
+    {
+      "collided": false,
+      "index": 24,
+      "yaw_rad": 0.13552771398549018
+    },
+    {
+      "collided": false,
+      "index": 28,
+      "yaw_rad": 0.1355277139854905
+    },
+    {
+      "collided": false,
+      "index": 32,
+      "yaw_rad": 0.0
+    },
+    {
+      "collided": false,
+      "index": 36,
+      "yaw_rad": 0.0
+    },
+    {
+      "collided": false,
+      "index": 40,
+      "yaw_rad": -0.8003255241993705
+    }
+  ],
+  "robot_pose": [
+    -0.081,
+    -12.421,
+    1.1234542565536572
+  ],
+  "snapshot": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/narrow_snapshot_1043.json",
+  "variant": "C3-TIERED",
+  "yaw_checks": [
+    {
+      "collided": false,
+      "dyaw_deg": 0,
+      "yaw_rad": 1.1234542565536572
+    },
+    {
+      "collided": false,
+      "dyaw_deg": -10,
+      "yaw_rad": 0.9489213313542242
+    },
+    {
+      "collided": false,
+      "dyaw_deg": -20,
+      "yaw_rad": 0.7743884061547912
+    },
+    {
+      "collided": false,
+      "dyaw_deg": -30,
+      "yaw_rad": 0.5998554809553583
+    },
+    {
+      "collided": true,
+      "dyaw_deg": -45,
+      "yaw_rad": 0.3380560931562089
+    },
+    {
+      "collided": true,
+      "dyaw_deg": -60,
+      "yaw_rad": 0.07625670535705943
+    }
+  ],
+  "baseline": {
+    "footprint": [
+      [
+        0.55,
+        0.285
+      ],
+      [
+        0.55,
+        -0.285
+      ],
+      [
+        -0.55,
+        -0.285
+      ],
+      [
+        -0.55,
+        0.285
+      ]
+    ],
+    "latency_ms": {
+      "open_corridor_aligned": {
+        "colliding_trajectories": 0,
+        "max": 0.693441,
+        "p50": 0.6154879999999999,
+        "p95": 0.6402749999999999
+      },
+      "open_random": {
+        "colliding_trajectories": 0,
+        "max": 0.7064509999999999,
+        "p50": 0.619865,
+        "p95": 0.654666
+      },
+      "snapshot_corridor_aligned": {
+        "colliding_trajectories": 900,
+        "max": 0.616254,
+        "p50": 0.562682,
+        "p95": 0.596282
+      },
+      "snapshot_random": {
+        "colliding_trajectories": 549,
+        "max": 1.169655,
+        "p50": 1.089159,
+        "p95": 1.132241
+      }
+    },
+    "loaded_libraries": [
+      "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/build/gmppi_local_planner/baseline/libgmppi_local_planner_critics.so",
+      "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/install/gmppi_local_planner/lib/libgmppi_local_planner_core.so"
+    ],
+    "method": {
+      "collision_status": "Constant 16-step rollout extends past the recovery window.",
+      "corridor_aligned": "Rollouts follow plan indices 0..49 with fixed lateral offset uniform [-0.20,0.20] m and heading jitter uniform [-0.08,0.08] rad.",
+      "includes_clearance_rebuild": true,
+      "iteration": 0,
+      "random": "Linear rollouts with endpoint dx/dy uniform [-1.5,1.5] m and yaw offset uniform [-pi,pi].",
+      "runs": 200,
+      "seed": 1043,
+      "steps": 50,
+      "trajectories": 900,
+      "warmup": 20
+    },
+    "plan_checks": [
+      {
+        "collided": true,
+        "index": 0,
+        "yaw_rad": 1.9042750455776312
+      },
+      {
+        "collided": false,
+        "index": 4,
+        "yaw_rad": 1.0651173839424943
+      },
+      {
+        "collided": false,
+        "index": 8,
+        "yaw_rad": 0.29799532633847564
+      },
+      {
+        "collided": false,
+        "index": 12,
+        "yaw_rad": 0.13552771398549035
+      },
+      {
+        "collided": false,
+        "index": 16,
+        "yaw_rad": 0.13552771398552602
+      },
+      {
+        "collided": false,
+        "index": 20,
+        "yaw_rad": 0.1355277139854905
+      },
+      {
+        "collided": false,
+        "index": 24,
+        "yaw_rad": 0.13552771398549018
+      },
+      {
+        "collided": false,
+        "index": 28,
+        "yaw_rad": 0.1355277139854905
+      },
+      {
+        "collided": false,
+        "index": 32,
+        "yaw_rad": 0.0
+      },
+      {
+        "collided": false,
+        "index": 36,
+        "yaw_rad": 0.0
+      },
+      {
+        "collided": false,
+        "index": 40,
+        "yaw_rad": -0.8003255241993705
+      }
+    ],
+    "robot_pose": [
+      -0.081,
+      -12.421,
+      1.1234542565536572
+    ],
+    "snapshot": "../narrow_snapshot_1043.json",
+    "variant": "Baseline-ca8db4c",
+    "yaw_checks": [
+      {
+        "collided": false,
+        "dyaw_deg": 0,
+        "yaw_rad": 1.1234542565536572
+      },
+      {
+        "collided": false,
+        "dyaw_deg": -10,
+        "yaw_rad": 0.9489213313542242
+      },
+      {
+        "collided": false,
+        "dyaw_deg": -20,
+        "yaw_rad": 0.7743884061547912
+      },
+      {
+        "collided": false,
+        "dyaw_deg": -30,
+        "yaw_rad": 0.5998554809553583
+      },
+      {
+        "collided": true,
+        "dyaw_deg": -45,
+        "yaw_rad": 0.3380560931562089
+      },
+      {
+        "collided": true,
+        "dyaw_deg": -60,
+        "yaw_rad": 0.07625670535705943
+      }
+    ]
+  },
+  "environment": {
+    "cpu": "12th Gen Intel(R) Core(TM) i9-12900H",
+    "cpu_affinity": [
+      8
+    ],
+    "ros_domain_id": 72,
+    "build_type": "Release",
+    "python": "/usr/bin/python3 (3.12)",
+    "baseline_commit": "ca8db4c507b0cc97878d44e2f684f571b5420f54",
+    "timing_order": [
+      "C3-TIERED",
+      "Baseline-ca8db4c"
+    ],
+    "timing_notes": "Sequential processes pinned to CPU 8. Normal score collision early-exits are included. Different collision decisions change the work performed."
+  },
+  "snapshot_sha256": "57a4cf7eaefa4a141b522826b8dfa74e2f90cc87dd3e99620fd133e718b52231",
+  "implementation_notes": [
+    "Outer safe threshold includes the octile overestimate bound and grid snapping displacement. Core collision threshold includes a conservative grid snapping displacement.",
+    "Core disks are clipped by all convex polygon half-planes as well as the oriented bounding box.",
+    "The fallback traverses polygon edges by DDA and scans enclosed cell centers, because an isolated occupied cell can be fully enclosed outside all three core disks.",
+    "Soft terrain and clearance sampling retain their prior behavior.",
+    "Outside-obstacle tests align the grid so the whole lethal cell lies outside the rectangle."
+  ],
+  "validation": {
+    "requested_pose_statuses_verified_with_independent_rectangle_cell_SAT": true,
+    "terrain_tests_passed": 14,
+    "unit_tests_passed": 152,
+    "adapter_integration_passed": true,
+    "full_ctest_registered": 22,
+    "full_ctest_passed": 20,
+    "full_ctest_failed": [
+      "cpplint",
+      "uncrustify"
+    ],
+    "cpplint_findings": 10,
+    "uncrustify_files": 9,
+    "remaining_lint_findings_reproduced_at_ca8db4c": true,
+    "cppcheck_skipped_checks": 89,
+    "initial_runtime_issue_corrected": "Source isolated install after the underlay so LD_LIBRARY_PATH resolves C3 libraries.",
+    "initial_python_issue_corrected": "Reconfigured isolated build with -DPython3_EXECUTABLE=/usr/bin/python3."
+  },
+  "git_diff_stat": "src/critics/terrain_25d_critic.cpp | 130 +++++++++++++++++++++++++++++++++----\n test/critics_tests.cpp             |  98 ++++++++++++++++++++++++++++\n 2 files changed, 215 insertions(+), 13 deletions(-)",
+  "artifacts": {
+    "benchmark_source": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/bench_c3.cpp",
+    "benchmark_executable": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/bench_c3",
+    "test_results": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/build/gmppi_local_planner/test_results/gmppi_local_planner",
+    "build_base": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/build",
+    "install_base": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/install",
+    "log_base": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c3/log"
+  }
+}

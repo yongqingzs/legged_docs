@@ -1,0 +1,402 @@
+{
+  "baseline_commit": "ca8db4c507b0cc97878d44e2f684f571b5420f54",
+  "costmap": {
+    "height": 240,
+    "origin_x": -6.080799866639689,
+    "origin_y": -18.42071552070998,
+    "resolution": 0.05,
+    "width": 240
+  },
+  "footprint": [
+    [
+      0.55,
+      0.285
+    ],
+    [
+      0.55,
+      -0.285
+    ],
+    [
+      -0.55,
+      -0.285
+    ],
+    [
+      -0.55,
+      0.285
+    ]
+  ],
+  "method": {
+    "corridor_aligned": "Follow plan points, hold last point to 50 steps, lateral offset in [-0.20,0.20] m and fixed yaw jitter in [-0.08,0.08] rad per trajectory",
+    "cpu": 0,
+    "includes_clearance_rebuild": true,
+    "includes_fallback_bitmask_pack": true,
+    "includes_template_build": false,
+    "iteration": 0,
+    "narrow": "Snapshot lethal cells",
+    "open": "Snapshot dimensions, origin and resolution with all cells cleared",
+    "plan_tangent": "Forward segment, with preceding segment at final plan point",
+    "pose_probes": "Stationary 16-step rollout exceeds the recovery window",
+    "random": "Linear dx/dy in [-1.5,1.5] m and yaw offset in [-pi,pi]",
+    "ros_domain_id": 76,
+    "runs": 200,
+    "seed": 1043,
+    "statistics": "Nearest-rank p50/p95 and maximum of 200 wall-clock durations",
+    "steps": 50,
+    "trajectories": 900,
+    "variant_order": "Paired runs, alternating starting variant",
+    "warmup": 20
+  },
+  "narrow_lethal_cells": 908,
+  "robot_pose": [
+    -0.08079986663968837,
+    -12.42071552070998,
+    1.1234542565536572
+  ],
+  "snapshot": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/wt_lazy_bm/../narrow_snapshot_1043.json",
+  "variants": {
+    "Baseline": {
+      "latency_ms": {
+        "narrow_corridor_aligned": {
+          "collided_trajectories": 900,
+          "fallback_triggered": false,
+          "max": 0.6944969999999999,
+          "p50": 0.611563,
+          "p95": 0.642336,
+          "total_trajectories": 900
+        },
+        "narrow_random": {
+          "collided_trajectories": 549,
+          "fallback_triggered": false,
+          "max": 1.241793,
+          "p50": 1.115256,
+          "p95": 1.171065,
+          "total_trajectories": 900
+        },
+        "open_corridor_aligned": {
+          "collided_trajectories": 0,
+          "fallback_triggered": false,
+          "max": 0.73786,
+          "p50": 0.6229589999999999,
+          "p95": 0.654664,
+          "total_trajectories": 900
+        },
+        "open_random": {
+          "collided_trajectories": 0,
+          "fallback_triggered": false,
+          "max": 3.5563089999999997,
+          "p50": 0.635203,
+          "p95": 0.7505839999999999,
+          "total_trajectories": 900
+        }
+      },
+      "plan_checks": [
+        {
+          "collided": true,
+          "cost": 3000000.0,
+          "fallback": false,
+          "index": 0,
+          "yaw_rad": 1.9042750455776312
+        },
+        {
+          "collided": false,
+          "cost": 3.1372766494750977,
+          "fallback": false,
+          "index": 4,
+          "yaw_rad": 1.0651173839424943
+        },
+        {
+          "collided": false,
+          "cost": 9.638350486755371,
+          "fallback": false,
+          "index": 8,
+          "yaw_rad": 0.29799532633847564
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "fallback": false,
+          "index": 12,
+          "yaw_rad": 0.13552771398549035
+        },
+        {
+          "collided": false,
+          "cost": 8.464068412780762,
+          "fallback": false,
+          "index": 16,
+          "yaw_rad": 0.13552771398552602
+        },
+        {
+          "collided": false,
+          "cost": 12.787590026855469,
+          "fallback": false,
+          "index": 20,
+          "yaw_rad": 0.1355277139854905
+        },
+        {
+          "collided": false,
+          "cost": 9.638350486755371,
+          "fallback": false,
+          "index": 24,
+          "yaw_rad": 0.13552771398549018
+        },
+        {
+          "collided": false,
+          "cost": 9.638350486755371,
+          "fallback": false,
+          "index": 28,
+          "yaw_rad": 0.1355277139854905
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "fallback": false,
+          "index": 32,
+          "yaw_rad": 0.0
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "fallback": false,
+          "index": 36,
+          "yaw_rad": 0.0
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "fallback": false,
+          "index": 40,
+          "yaw_rad": -0.8003255241993705
+        }
+      ],
+      "yaw_checks": [
+        {
+          "collided": false,
+          "cost": 3.5555553436279297,
+          "dyaw_deg": 0,
+          "fallback": false,
+          "yaw_rad": 1.1234542565536572
+        },
+        {
+          "collided": false,
+          "cost": 3.1372766494750977,
+          "dyaw_deg": -10,
+          "fallback": false,
+          "yaw_rad": 0.9489213313542242
+        },
+        {
+          "collided": false,
+          "cost": 4.673208236694336,
+          "dyaw_deg": -20,
+          "fallback": false,
+          "yaw_rad": 0.7743884061547912
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "dyaw_deg": -30,
+          "fallback": false,
+          "yaw_rad": 0.5998554809553583
+        },
+        {
+          "collided": true,
+          "cost": 3000000.0,
+          "dyaw_deg": -45,
+          "fallback": false,
+          "yaw_rad": 0.3380560931562089
+        },
+        {
+          "collided": true,
+          "cost": 3000000.0,
+          "dyaw_deg": -60,
+          "fallback": false,
+          "yaw_rad": 0.07625670535705943
+        }
+      ]
+    },
+    "LAZY-BM": {
+      "latency_ms": {
+        "narrow_corridor_aligned": {
+          "collided_trajectories": 617,
+          "fallback_triggered": true,
+          "max": 2.337037,
+          "p50": 2.188125,
+          "p95": 2.254463,
+          "paired_delta_ms": {
+            "max": 1.692903,
+            "p50": 1.574554,
+            "p95": 1.6409509999999998
+          },
+          "total_trajectories": 900
+        },
+        "narrow_random": {
+          "collided_trajectories": 549,
+          "fallback_triggered": false,
+          "max": 1.314506,
+          "max_abs_cost_delta_vs_baseline": 0.0,
+          "p50": 1.1073899999999999,
+          "p95": 1.164768,
+          "paired_delta_ms": {
+            "max": 0.09539799999999987,
+            "p50": -0.006944999999999979,
+            "p95": 0.040502999999999956
+          },
+          "total_trajectories": 900
+        },
+        "open_corridor_aligned": {
+          "collided_trajectories": 0,
+          "fallback_triggered": false,
+          "max": 0.67389,
+          "max_abs_cost_delta_vs_baseline": 0.0,
+          "p50": 0.612772,
+          "p95": 0.645575,
+          "paired_delta_ms": {
+            "max": 0.030924000000000063,
+            "p50": -0.009765999999999941,
+            "p95": 0.018809999999999993
+          },
+          "total_trajectories": 900
+        },
+        "open_random": {
+          "collided_trajectories": 0,
+          "fallback_triggered": false,
+          "max": 1.151661,
+          "max_abs_cost_delta_vs_baseline": 0.0,
+          "p50": 0.621251,
+          "p95": 0.736715,
+          "paired_delta_ms": {
+            "max": 0.30117700000000003,
+            "p50": -0.014009999999999967,
+            "p95": 0.03067199999999992
+          },
+          "total_trajectories": 900
+        }
+      },
+      "lazy_exact_fallback_ratio": 0.05,
+      "plan_checks": [
+        {
+          "collided": false,
+          "cost": 12.787590026855469,
+          "fallback": true,
+          "index": 0,
+          "yaw_rad": 1.9042750455776312
+        },
+        {
+          "collided": false,
+          "cost": 3.1372766494750977,
+          "fallback": false,
+          "index": 4,
+          "yaw_rad": 1.0651173839424943
+        },
+        {
+          "collided": false,
+          "cost": 9.638350486755371,
+          "fallback": false,
+          "index": 8,
+          "yaw_rad": 0.29799532633847564
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "fallback": false,
+          "index": 12,
+          "yaw_rad": 0.13552771398549035
+        },
+        {
+          "collided": false,
+          "cost": 8.464068412780762,
+          "fallback": false,
+          "index": 16,
+          "yaw_rad": 0.13552771398552602
+        },
+        {
+          "collided": false,
+          "cost": 12.787590026855469,
+          "fallback": false,
+          "index": 20,
+          "yaw_rad": 0.1355277139854905
+        },
+        {
+          "collided": false,
+          "cost": 9.638350486755371,
+          "fallback": false,
+          "index": 24,
+          "yaw_rad": 0.13552771398549018
+        },
+        {
+          "collided": false,
+          "cost": 9.638350486755371,
+          "fallback": false,
+          "index": 28,
+          "yaw_rad": 0.1355277139854905
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "fallback": false,
+          "index": 32,
+          "yaw_rad": 0.0
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "fallback": false,
+          "index": 36,
+          "yaw_rad": 0.0
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "fallback": false,
+          "index": 40,
+          "yaw_rad": -0.8003255241993705
+        }
+      ],
+      "soft_footprint_padding_m": 0.05,
+      "soft_padding_cost": 6.0,
+      "yaw_checks": [
+        {
+          "collided": false,
+          "cost": 3.5555553436279297,
+          "dyaw_deg": 0,
+          "fallback": false,
+          "yaw_rad": 1.1234542565536572
+        },
+        {
+          "collided": false,
+          "cost": 3.1372766494750977,
+          "dyaw_deg": -10,
+          "fallback": false,
+          "yaw_rad": 0.9489213313542242
+        },
+        {
+          "collided": false,
+          "cost": 4.673208236694336,
+          "dyaw_deg": -20,
+          "fallback": false,
+          "yaw_rad": 0.7743884061547912
+        },
+        {
+          "collided": false,
+          "cost": 10.888888359069824,
+          "dyaw_deg": -30,
+          "fallback": false,
+          "yaw_rad": 0.5998554809553583
+        },
+        {
+          "collided": false,
+          "cost": 17.460962295532227,
+          "dyaw_deg": -45,
+          "fallback": true,
+          "yaw_rad": 0.3380560931562089
+        },
+        {
+          "collided": true,
+          "cost": 3000000.0,
+          "dyaw_deg": -60,
+          "fallback": true,
+          "yaw_rad": 0.07625670535705943
+        }
+      ]
+    }
+  }
+}

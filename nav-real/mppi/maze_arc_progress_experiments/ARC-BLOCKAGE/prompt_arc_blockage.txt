@@ -1,0 +1,58 @@
+You are running an isolated A/B experiment on `gmppi_local_planner` (detached HEAD at `v0.2.1` / `91cf9f6`).
+
+Workspace: `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_arc_blockage`
+Repo: `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_arc_blockage/src/gmppi_local_planner`
+Report output: `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_arc_blockage.json`
+Snapshots:
+- `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/maze_snapshot_1312.json` (U-maze stall bag `mppi_vel_1224_1312` t=52.07s)
+- `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/narrow_snapshot_1043.json` (narrow corridor bag `mppi_vel_1224_1043` t=35.08s)
+
+Environment constraints:
+- Bind benchmark timing to CPU cores `4-7` using `taskset -c 4-7`.
+- Use `ROS_DOMAIN_ID=52`.
+- Do NOT touch any repo outside your workspace. Do NOT git commit or push.
+- Build with:
+  `colcon build --packages-select gmppi_local_planner --cmake-args -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE=/usr/bin/python3`
+- Run tests with `colcon test --packages-select gmppi_local_planner && colcon test-result --verbose`.
+
+## Problem Statement (verified from real D1M-B bag `mppi_vel_1224_1312`)
+At `t=52.07s`, the robot sits at `(4.073, -9.464, yaw=-89.7°)` facing South down a clear `0.98~1.19 m` straight corridor.
+The global `/plan` goes South `1.5 m`, turns East through a slot `(4.63~5.13, -11.12)` where `min_obs_dist = 0.325 m` (robot `inscribed_radius = 0.235 + 0.05 = 0.285 m`), then goes North around a double wall.
+Two stacked issues were observed:
+1. `firstRouteBlockage()` uses `trigger_radius = inscribed_radius + 1.25 * resolution = 0.3475 m`. On the `0.325 m` slot, it falsely reports a blockage at `arc = 2.11 m` and calls `planGuide()`. Because `GuideGrid` adds another inflation margin (`radius/res + scale*sqrt(0.5)`), `planGuide()` fails to find a detour and returns empty, falling back to `scoreRoute()`.
+2. `RouteProgressCritic::scoreRoute()` picks the `5.5 m` lookahead point `(5.58, -8.42)` behind the double wall (bearing `+124.4°` left-rear) and scores Euclidean distance + straight-line heading to it, punishing forward motion South and stalling the robot.
+
+## Experiment Variant: `ARC-BLOCKAGE` (blockage trigger + guide fallback + arc-progress)
+Your goal is to investigate and cleanly prototype:
+1. **Fix `firstRouteBlockage()` false-positive trigger in tight navigable corridors**:
+   - Inspect `firstRouteBlockage()` and `GuideGrid` in `src/critics/route_progress_critic.cpp`.
+   - Evaluate tightening `trigger_radius` from `radius + 1.25 * res` to `radius` (or `radius + 0.25 * res` / checking exact cell-center distance cleanly so a `0.325 m` clearance passable slot does NOT falsely trigger `updateGuide()` and waste CPU building a doomed `GuideGrid` every solve!).
+   - Keep obstacle avoidance ahead of the robot intact: an actual blocked path (where obstacle distance `< inscribed_radius`) MUST still trigger `planGuide()` early!
+   - Also check whether a failed `GuideGrid` search is currently re-run on every single solve cycle (expensive!). Measure `updateGuide()` latency on `maze_snapshot_1312.json` BEFORE vs AFTER your change!
+2. **Fix `RouteProgressCritic::scoreRoute()` along-path progress + local heading** (clean, generic, minimal code duplication with `scoreGuide()`):
+   - Replace single-endpoint Euclidean distance with along-path arc-length progress over `[furthest_idx, target_idx]`.
+   - Replace `5.5 m` straight-line `route_heading` with a local forward direction along the clipped route (avoiding across-wall attraction).
+3. Add unit tests in `test/critics_tests.cpp` verifying:
+   - Passable narrow slot (`clearance = 0.325 m`, `inscribed_radius = 0.285 m`) does NOT falsely trigger blockage / doomed `GuideGrid` rebuild.
+   - Real blockage (`clearance < inscribed_radius`) still triggers `planGuide()` and steers around it.
+   - U-shaped / hairpin route: `FWD` strictly beats `STOP`, `BACK`, and `TURN_LEFT`.
+
+## Verification & Benchmark Requirements
+1. Build Release and run `colcon test`. Separate pre-existing lint failures (`cpplint`/`uncrustify`) from real test results.
+2. Write a temporary C++ benchmark (NOT left in git diff!) loading `maze_snapshot_1312.json` and `narrow_snapshot_1043.json` (bound to `taskset -c 4-7`):
+   - Report whether `updateGuide()` triggers on `maze_1312` BEFORE vs AFTER, and its cost in ms (`p50/p95`).
+   - Report `RouteProgressCritic::score()` full latency (`updateGuide` + `scoreRoute`/`scoreGuide`, `900 x 50` trajectories, 200 iterations after 20 warmups) on:
+     1. `maze_1312`
+     2. `narrow_1043`
+     3. `open_straight`
+   - Report `maze_probes` (`STOP`, `FWD 0.15/0.20/0.40/0.60`, `BACK 0.15/0.25`, `TURN L 0.3`, `TURN R 0.3`).
+   - Ensure `open_straight` and `narrow_1043` `p50/p95` do NOT regress!
+3. Write a concise structured JSON report to `/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_arc_blockage.json` containing:
+   - `variant`: `"ARC-BLOCKAGE"`
+   - `files_changed` & `diff_stat`
+   - `build_ok`, `ctest_summary`
+   - `guide_trigger_check` (triggered bool + `updateGuide` ms before vs after on `maze_1312` & `narrow_1043`)
+   - `maze_probes`
+   - `latency_ms` (baseline vs variant for all 3 scenarios)
+   - `design_notes` & `risks`
+4. End with a short summary in stdout.

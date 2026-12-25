@@ -1,0 +1,184 @@
+{
+  "costmap": {
+    "height": 240,
+    "origin_x": -6.080799866639689,
+    "origin_y": -18.42071552070998,
+    "resolution": 0.05,
+    "width": 240
+  },
+  "footprint_m": [
+    [
+      0.55,
+      0.285
+    ],
+    [
+      0.55,
+      -0.285
+    ],
+    [
+      -0.55,
+      -0.285
+    ],
+    [
+      -0.55,
+      0.285
+    ]
+  ],
+  "in_place_yaw": [
+    {
+      "collided": false,
+      "dyaw_deg": 0
+    },
+    {
+      "collided": false,
+      "dyaw_deg": -10
+    },
+    {
+      "collided": false,
+      "dyaw_deg": -20
+    },
+    {
+      "collided": false,
+      "dyaw_deg": -30
+    },
+    {
+      "collided": true,
+      "dyaw_deg": -45
+    },
+    {
+      "collided": true,
+      "dyaw_deg": -60
+    }
+  ],
+  "latency_settings": {
+    "critic_parameters": "Terrain25DCritic defaults",
+    "includes_distance_field_rebuild": true,
+    "measured_runs": 200,
+    "model_dt_s": 0.05000000074505806,
+    "random_seed": 1043,
+    "steps": 50,
+    "trajectories": 900,
+    "trajectory_sets": {
+      "corridor_aligned": "Straight plan segment starting 0.40–0.50 m along the plan, with tangent heading and up to 4 cm lateral offset",
+      "random": "Constant body velocities and yaw rates integrated from the snapshot robot pose"
+    },
+    "warmup_runs": 20
+  },
+  "plan_poses": [
+    {
+      "collided": false,
+      "index": 0,
+      "x": -0.07537492520130903,
+      "y": -12.418251761643317,
+      "yaw_rad": 1.9042750455776312
+    },
+    {
+      "collided": false,
+      "index": 4,
+      "x": -0.11807134977626416,
+      "y": -12.27659262715528,
+      "yaw_rad": 1.344836604487538
+    },
+    {
+      "collided": false,
+      "index": 8,
+      "x": -0.023197102738541586,
+      "y": -12.178634007607178,
+      "yaw_rad": 0.46046293869146665
+    },
+    {
+      "collided": false,
+      "index": 12,
+      "x": 0.14617820115407254,
+      "y": -12.151657450613625,
+      "yaw_rad": 0.13552771398549043
+    },
+    {
+      "collided": false,
+      "index": 16,
+      "x": 0.34171969578077843,
+      "y": -12.124992701346347,
+      "yaw_rad": 0.13552771398550825
+    },
+    {
+      "collided": false,
+      "index": 20,
+      "x": 0.5372611904074843,
+      "y": -12.098327952079067,
+      "yaw_rad": 0.13552771398550834
+    },
+    {
+      "collided": false,
+      "index": 24,
+      "x": 0.7328026850341902,
+      "y": -12.07166320281179,
+      "yaw_rad": 0.13552771398550817
+    },
+    {
+      "collided": false,
+      "index": 28,
+      "x": 0.9283441796608962,
+      "y": -12.044998453544512,
+      "yaw_rad": 0.1355277139854905
+    },
+    {
+      "collided": false,
+      "index": 32,
+      "x": 1.1000003010034547,
+      "y": -12.024999891594053,
+      "yaw_rad": 0.0
+    },
+    {
+      "collided": false,
+      "index": 36,
+      "x": 1.2000003024935708,
+      "y": -12.024999891594053,
+      "yaw_rad": 0.0
+    },
+    {
+      "collided": true,
+      "index": 40,
+      "x": 1.2871885840170114,
+      "y": -12.037557591617356,
+      "yaw_rad": -0.7406957264745287
+    }
+  ],
+  "robot": {
+    "x": -0.08079986663968837,
+    "y": -12.42071552070998,
+    "yaw": 1.1234542565536572
+  },
+  "score_latency_ms": {
+    "narrow_snapshot_1043": {
+      "corridor_aligned": {
+        "collided_trajectories": 222,
+        "max": 2.823683,
+        "p50": 2.6318349999999997,
+        "p95": 2.7133019999999997
+      },
+      "random": {
+        "collided_trajectories": 670,
+        "max": 1.72237,
+        "p50": 1.668925,
+        "p95": 1.694628
+      }
+    },
+    "open_space": {
+      "corridor_aligned": {
+        "collided_trajectories": 0,
+        "max": 0.724089,
+        "p50": 0.686882,
+        "p95": 0.704888
+      },
+      "random": {
+        "collided_trajectories": 0,
+        "max": 0.851584,
+        "p50": 0.690982,
+        "p95": 0.83026
+      }
+    }
+  },
+  "snapshot": "/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/narrow_snapshot_1043.json",
+  "snapshot_lethal_cells": 908,
+  "variant": "C5"
+}

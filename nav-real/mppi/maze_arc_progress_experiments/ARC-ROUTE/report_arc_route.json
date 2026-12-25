@@ -1,0 +1,765 @@
+{
+  "variant": "ARC-ROUTE",
+  "baseline": {
+    "tag": "v0.2.1",
+    "commit": "91cf9f68133cf2f4d37be44566d6a58b390587e6"
+  },
+  "files_changed": [
+    "src/critics/route_progress_critic.cpp",
+    "test/critics_tests.cpp"
+  ],
+  "diff_stat": "src/critics/route_progress_critic.cpp | 404 ++++++++++++++++++++--------------\ntest/critics_tests.cpp                |  84 ++++++-\n2 files changed, 312 insertions(+), 176 deletions(-)",
+  "build_ok": true,
+  "ctest_summary": {
+    "ctest": "91% tests passed, 2 tests failed out of 22",
+    "gtest_executables": 14,
+    "gtest": {
+      "tests": 158,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "critics_tests": {
+      "tests": 67,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "mppi_adapter_integration": {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "existing_lint": {
+      "cpplint": {
+        "baseline_failures": 10,
+        "variant_failures": 10,
+        "new_diagnostics": []
+      },
+      "uncrustify": {
+        "baseline_failures": 9,
+        "variant_failures": 9,
+        "new_diagnostics": []
+      }
+    },
+    "colcon_test_result": "Summary: 464 tests, 0 errors, 21 failures, 89 skipped"
+  },
+  "maze_probes": {
+    "closest_pose_window": {
+      "actions": {
+        "BACK 0.15": {
+          "ARC-ROUTE": {
+            "alignment": 2.484649419784546,
+            "backward": 5.113637447357178,
+            "heading": 0.0,
+            "progress": 53.65379452705383,
+            "route_plus_terrain": 3000061.2520828247,
+            "route_plus_terrain_and_twirling": 3000061.2520828247,
+            "route_total": 61.25208282470703
+          },
+          "baseline": {
+            "alignment": 2.484649419784546,
+            "backward": 5.113637447357178,
+            "heading": 10.474924743175507,
+            "progress": 14.600415527820587,
+            "route_plus_terrain": 3000032.673625946,
+            "route_plus_terrain_and_twirling": 3000032.673625946,
+            "route_total": 32.67362594604492
+          },
+          "terrain": 3000000.0,
+          "twirling": 0.0,
+          "vx_mps": -0.15000000596046448,
+          "wz_radps": 0.0
+        },
+        "BACK 0.25": {
+          "ARC-ROUTE": {
+            "alignment": 4.047125577926636,
+            "backward": 8.522725105285645,
+            "heading": 0.0,
+            "progress": 55.926573276519775,
+            "route_plus_terrain": 3000068.496421814,
+            "route_plus_terrain_and_twirling": 3000068.496421814,
+            "route_total": 68.49642181396484
+          },
+          "baseline": {
+            "alignment": 4.047122597694397,
+            "backward": 8.522726595401764,
+            "heading": 8.646968007087708,
+            "progress": 13.976313173770905,
+            "route_plus_terrain": 3000035.193130493,
+            "route_plus_terrain_and_twirling": 3000035.193130493,
+            "route_total": 35.19313049316406
+          },
+          "terrain": 3000000.0,
+          "twirling": 0.0,
+          "vx_mps": -0.25,
+          "wz_radps": 0.0
+        },
+        "FWD 0.15": {
+          "ARC-ROUTE": {
+            "alignment": 0.01711249351501465,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 46.835893392562866,
+            "route_plus_terrain": 51.34705448150635,
+            "route_plus_terrain_and_twirling": 51.34705448150635,
+            "route_total": 46.853004455566406
+          },
+          "baseline": {
+            "alignment": 0.017111003398895264,
+            "backward": 0.0,
+            "heading": 14.77835476398468,
+            "progress": 18.12913864850998,
+            "route_plus_terrain": 37.41865634918213,
+            "route_plus_terrain_and_twirling": 37.41865634918213,
+            "route_total": 32.92460632324219
+          },
+          "terrain": 4.494050025939941,
+          "twirling": 0.0,
+          "vx_mps": 0.15000000596046448,
+          "wz_radps": 0.0
+        },
+        "FWD 0.20": {
+          "ARC-ROUTE": {
+            "alignment": 0.012120604515075684,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 45.699286460876465,
+            "route_plus_terrain": 49.942566871643066,
+            "route_plus_terrain_and_twirling": 49.942566871643066,
+            "route_total": 45.71140670776367
+          },
+          "baseline": {
+            "alignment": 0.012119114398956299,
+            "backward": 0.0,
+            "heading": 15.321047604084015,
+            "progress": 18.893355131149292,
+            "route_plus_terrain": 38.45768070220947,
+            "route_plus_terrain_and_twirling": 38.45768070220947,
+            "route_total": 34.22652053833008
+          },
+          "terrain": 4.2311601638793945,
+          "twirling": 0.0,
+          "vx_mps": 0.20000000298023224,
+          "wz_radps": 0.0
+        },
+        "FWD 0.40": {
+          "ARC-ROUTE": {
+            "alignment": 0.015521049499511719,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 41.1541610956192,
+            "route_plus_terrain": 45.361473083496094,
+            "route_plus_terrain_and_twirling": 45.361473083496094,
+            "route_total": 41.169681549072266
+          },
+          "baseline": {
+            "alignment": 0.015521049499511719,
+            "backward": 0.0,
+            "heading": 17.093540728092194,
+            "progress": 22.269485890865326,
+            "route_plus_terrain": 43.57033920288086,
+            "route_plus_terrain_and_twirling": 43.57033920288086,
+            "route_total": 39.37854766845703
+          },
+          "terrain": 4.191791534423828,
+          "twirling": 0.0,
+          "vx_mps": 0.4000000059604645,
+          "wz_radps": 0.0
+        },
+        "FWD 0.60": {
+          "ARC-ROUTE": {
+            "alignment": 0.02663135528564453,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 36.60860061645508,
+            "route_plus_terrain": 39.92913818359375,
+            "route_plus_terrain_and_twirling": 39.92913818359375,
+            "route_total": 36.635231018066406
+          },
+          "baseline": {
+            "alignment": 0.02663135528564453,
+            "backward": 0.0,
+            "heading": 18.37920844554901,
+            "progress": 26.004567742347717,
+            "route_plus_terrain": 47.704315185546875,
+            "route_plus_terrain_and_twirling": 47.704315185546875,
+            "route_total": 44.41040802001953
+          },
+          "terrain": 3.2939071655273438,
+          "twirling": 0.0,
+          "vx_mps": 0.6000000238418579,
+          "wz_radps": 0.0
+        },
+        "STOP": {
+          "ARC-ROUTE": {
+            "alignment": 0.14296770095825195,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 50.24484395980835,
+            "route_plus_terrain": 51.734748125076294,
+            "route_plus_terrain_and_twirling": 51.734748125076294,
+            "route_total": 50.38780975341797
+          },
+          "baseline": {
+            "alignment": 0.14296770095825195,
+            "backward": 0.0,
+            "heading": 12.861140072345734,
+            "progress": 16.10272377729416,
+            "route_plus_terrain": 30.453768968582153,
+            "route_plus_terrain_and_twirling": 30.453768968582153,
+            "route_total": 29.106830596923828
+          },
+          "terrain": 1.3469383716583252,
+          "twirling": 0.0,
+          "vx_mps": 0.0,
+          "wz_radps": 0.0
+        },
+        "TURN L 0.3": {
+          "ARC-ROUTE": {
+            "alignment": 0.14296770095825195,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 50.24484395980835,
+            "route_plus_terrain": 3000050.3878097534,
+            "route_plus_terrain_and_twirling": 3000051.2878097296,
+            "route_total": 50.38780975341797
+          },
+          "baseline": {
+            "alignment": 0.14296770095825195,
+            "backward": 0.0,
+            "heading": 3.908677399158478,
+            "progress": 16.10272377729416,
+            "route_plus_terrain": 3000020.1543693542,
+            "route_plus_terrain_and_twirling": 3000021.0543693304,
+            "route_total": 20.154369354248047
+          },
+          "terrain": 3000000.0,
+          "twirling": 0.8999999761581421,
+          "vx_mps": 0.0,
+          "wz_radps": 0.30000001192092896
+        },
+        "TURN R 0.3": {
+          "ARC-ROUTE": {
+            "alignment": 0.14296770095825195,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 50.24484395980835,
+            "route_plus_terrain": 3000050.3878097534,
+            "route_plus_terrain_and_twirling": 3000051.2878097296,
+            "route_total": 50.38780975341797
+          },
+          "baseline": {
+            "alignment": 0.14296770095825195,
+            "backward": 0.0,
+            "heading": 21.8136265873909,
+            "progress": 16.10272377729416,
+            "route_plus_terrain": 3000038.0593185425,
+            "route_plus_terrain_and_twirling": 3000038.9593185186,
+            "route_total": 38.05931854248047
+          },
+          "terrain": 3000000.0,
+          "twirling": 0.8999999761581421,
+          "vx_mps": 0.0,
+          "wz_radps": -0.30000001192092896
+        }
+      },
+      "terrain_fail_flag": false,
+      "windows": {
+        "ARC-ROUTE": {
+          "clipped_segments": 107,
+          "furthest_idx": 35,
+          "path_poses": 280,
+          "target_idx": 142,
+          "terminal_waypoint": [
+            5.575000286102295,
+            -8.524999618530273
+          ]
+        },
+        "baseline": {
+          "clipped_segments": 107,
+          "furthest_idx": 35,
+          "path_poses": 280,
+          "target_idx": 142,
+          "terminal_waypoint": [
+            5.575000286102295,
+            -8.524999618530273
+          ]
+        }
+      }
+    },
+    "computed_furthest_window": {
+      "actions": {
+        "BACK 0.15": {
+          "ARC-ROUTE": {
+            "alignment": 18.787026405334473,
+            "backward": 5.113637447357178,
+            "heading": 0.0,
+            "progress": 67.29016304016113,
+            "route_plus_terrain": 3000091.190826416,
+            "route_plus_terrain_and_twirling": 3000091.190826416,
+            "route_total": 91.19082641601562
+          },
+          "baseline": {
+            "alignment": 19.661664962768555,
+            "backward": 5.113637447357178,
+            "heading": 22.626066207885742,
+            "progress": 52.01150178909302,
+            "route_plus_terrain": 3000099.4128723145,
+            "route_plus_terrain_and_twirling": 3000099.4128723145,
+            "route_total": 99.41287231445312
+          },
+          "terrain": 3000000.0,
+          "twirling": 0.0,
+          "vx_mps": -0.15000000596046448,
+          "wz_radps": 0.0
+        },
+        "BACK 0.25": {
+          "ARC-ROUTE": {
+            "alignment": 18.794476985931396,
+            "backward": 8.522725105285645,
+            "heading": 0.0,
+            "progress": 69.56294178962708,
+            "route_plus_terrain": 3000096.880142212,
+            "route_plus_terrain_and_twirling": 3000096.880142212,
+            "route_total": 96.88014221191406
+          },
+          "baseline": {
+            "alignment": 19.367218017578125,
+            "backward": 8.522725105285645,
+            "heading": 22.518378496170044,
+            "progress": 49.78553652763367,
+            "route_plus_terrain": 3000100.1938552856,
+            "route_plus_terrain_and_twirling": 3000100.1938552856,
+            "route_total": 100.19385528564453
+          },
+          "terrain": 3000000.0,
+          "twirling": 0.0,
+          "vx_mps": -0.25,
+          "wz_radps": 0.0
+        },
+        "FWD 0.15": {
+          "ARC-ROUTE": {
+            "alignment": 16.54530167579651,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 60.47225594520569,
+            "route_plus_terrain": 81.51160526275635,
+            "route_plus_terrain_and_twirling": 81.51160526275635,
+            "route_total": 77.0175552368164
+          },
+          "baseline": {
+            "alignment": 21.45492434501648,
+            "backward": 0.0,
+            "heading": 22.89993166923523,
+            "progress": 58.71056318283081,
+            "route_plus_terrain": 107.55947208404541,
+            "route_plus_terrain_and_twirling": 107.55947208404541,
+            "route_total": 103.06542205810547
+          },
+          "terrain": 4.494050025939941,
+          "twirling": 0.0,
+          "vx_mps": 0.15000000596046448,
+          "wz_radps": 0.0
+        },
+        "FWD 0.20": {
+          "ARC-ROUTE": {
+            "alignment": 15.765517950057983,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 59.33564901351929,
+            "route_plus_terrain": 79.33232593536377,
+            "route_plus_terrain_and_twirling": 79.33232593536377,
+            "route_total": 75.10116577148438
+          },
+          "baseline": {
+            "alignment": 21.863597631454468,
+            "backward": 0.0,
+            "heading": 22.93962836265564,
+            "progress": 59.82996225357056,
+            "route_plus_terrain": 108.86434650421143,
+            "route_plus_terrain_and_twirling": 108.86434650421143,
+            "route_total": 104.63318634033203
+          },
+          "terrain": 4.2311601638793945,
+          "twirling": 0.0,
+          "vx_mps": 0.20000000298023224,
+          "wz_radps": 0.0
+        },
+        "FWD 0.40": {
+          "ARC-ROUTE": {
+            "alignment": 12.640756368637085,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 54.79052662849426,
+            "route_plus_terrain": 71.62307357788086,
+            "route_plus_terrain_and_twirling": 71.62307357788086,
+            "route_total": 67.43128204345703
+          },
+          "baseline": {
+            "alignment": 23.729795217514038,
+            "backward": 0.0,
+            "heading": 23.084533214569092,
+            "progress": 64.31233286857605,
+            "route_plus_terrain": 115.31845474243164,
+            "route_plus_terrain_and_twirling": 115.31845474243164,
+            "route_total": 111.12666320800781
+          },
+          "terrain": 4.191791534423828,
+          "twirling": 0.0,
+          "vx_mps": 0.4000000059604645,
+          "wz_radps": 0.0
+        },
+        "FWD 0.60": {
+          "ARC-ROUTE": {
+            "alignment": 9.516048431396484,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 50.2449631690979,
+            "route_plus_terrain": 63.0549201965332,
+            "route_plus_terrain_and_twirling": 63.0549201965332,
+            "route_total": 59.76101303100586
+          },
+          "baseline": {
+            "alignment": 25.8822500705719,
+            "backward": 0.0,
+            "heading": 23.21053147315979,
+            "progress": 68.80338191986084,
+            "route_plus_terrain": 121.19007110595703,
+            "route_plus_terrain_and_twirling": 121.19007110595703,
+            "route_total": 117.89616394042969
+          },
+          "terrain": 3.2939071655273438,
+          "twirling": 0.0,
+          "vx_mps": 0.6000000238418579,
+          "wz_radps": 0.0
+        },
+        "STOP": {
+          "ARC-ROUTE": {
+            "alignment": 18.775999546051025,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 63.88120651245117,
+            "route_plus_terrain": 84.00414204597473,
+            "route_plus_terrain_and_twirling": 84.00414204597473,
+            "route_total": 82.6572036743164
+          },
+          "baseline": {
+            "alignment": 20.403164625167847,
+            "backward": 0.0,
+            "heading": 22.771286964416504,
+            "progress": 55.35740256309509,
+            "route_plus_terrain": 99.8787910938263,
+            "route_plus_terrain_and_twirling": 99.8787910938263,
+            "route_total": 98.53185272216797
+          },
+          "terrain": 1.3469383716583252,
+          "twirling": 0.0,
+          "vx_mps": 0.0,
+          "wz_radps": 0.0
+        },
+        "TURN L 0.3": {
+          "ARC-ROUTE": {
+            "alignment": 18.775999546051025,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 63.88120651245117,
+            "route_plus_terrain": 3000082.6572036743,
+            "route_plus_terrain_and_twirling": 3000083.5572036505,
+            "route_total": 82.6572036743164
+          },
+          "baseline": {
+            "alignment": 20.403164625167847,
+            "backward": 0.0,
+            "heading": 13.818824291229248,
+            "progress": 55.35740256309509,
+            "route_plus_terrain": 3000089.5793914795,
+            "route_plus_terrain_and_twirling": 3000090.4793914557,
+            "route_total": 89.57939147949219
+          },
+          "terrain": 3000000.0,
+          "twirling": 0.8999999761581421,
+          "vx_mps": 0.0,
+          "wz_radps": 0.30000001192092896
+        },
+        "TURN R 0.3": {
+          "ARC-ROUTE": {
+            "alignment": 18.775999546051025,
+            "backward": 0.0,
+            "heading": 0.0,
+            "progress": 63.88120651245117,
+            "route_plus_terrain": 3000082.6572036743,
+            "route_plus_terrain_and_twirling": 3000083.5572036505,
+            "route_total": 82.6572036743164
+          },
+          "baseline": {
+            "alignment": 20.403164625167847,
+            "backward": 0.0,
+            "heading": 18.27622652053833,
+            "progress": 55.35740256309509,
+            "route_plus_terrain": 3000094.03679657,
+            "route_plus_terrain_and_twirling": 3000094.936796546,
+            "route_total": 94.03679656982422
+          },
+          "terrain": 3000000.0,
+          "twirling": 0.8999999761581421,
+          "vx_mps": 0.0,
+          "wz_radps": -0.30000001192092896
+        }
+      },
+      "terrain_fail_flag": false,
+      "windows": {
+        "ARC-ROUTE": {
+          "clipped_segments": 107,
+          "furthest_idx": 65,
+          "path_poses": 280,
+          "target_idx": 172,
+          "terminal_waypoint": [
+            5.575000286102295,
+            -7.024999618530273
+          ]
+        },
+        "baseline": {
+          "clipped_segments": 107,
+          "furthest_idx": 136,
+          "path_poses": 280,
+          "target_idx": 243,
+          "terminal_waypoint": [
+            5.175000190734863,
+            -3.4749996662139893
+          ]
+        }
+      }
+    }
+  },
+  "maze_minimum_forward_win_margin": {
+    "closest_pose_window": {
+      "route_total": 3.5348052978515625,
+      "route_plus_terrain": 0.3876936435699463,
+      "route_plus_terrain_and_twirling": 0.3876936435699463
+    },
+    "computed_furthest_window": {
+      "route_total": 5.6396484375,
+      "route_plus_terrain": 2.492536783218384,
+      "route_plus_terrain_and_twirling": 2.492536783218384
+    }
+  },
+  "latency_ms": {
+    "maze_1312": {
+      "ARC-ROUTE": {
+        "p50_ms": 0.062466999999999995,
+        "p95_ms": 0.06909
+      },
+      "baseline": {
+        "p50_ms": 0.271258,
+        "p95_ms": 0.295548
+      },
+      "checksum": 452.8576850891113,
+      "clipped_segments": 107,
+      "delta_p50_ms": -0.208791,
+      "delta_p95_ms": -0.226458,
+      "furthest_idx": 35,
+      "paired_deltas": {
+        "p50_ms": -0.20864599999999997,
+        "p95_ms": -0.19942899999999997
+      },
+      "path_poses": 280,
+      "target_idx": 142,
+      "terminal_waypoint": [
+        5.575000286102295,
+        -8.524999618530273
+      ]
+    },
+    "narrow_1043": {
+      "ARC-ROUTE": {
+        "p50_ms": 0.065076,
+        "p95_ms": 0.072826
+      },
+      "baseline": {
+        "p50_ms": 0.280796,
+        "p95_ms": 0.301403
+      },
+      "checksum": 200.8970284461975,
+      "clipped_segments": 42,
+      "delta_p50_ms": -0.21572,
+      "delta_p95_ms": -0.22857699999999997,
+      "furthest_idx": 0,
+      "paired_deltas": {
+        "p50_ms": -0.21536899999999998,
+        "p95_ms": -0.20909699999999998
+      },
+      "path_poses": 43,
+      "target_idx": 42,
+      "terminal_waypoint": [
+        1.340999960899353,
+        -12.093000411987305
+      ]
+    },
+    "open_straight": {
+      "ARC-ROUTE": {
+        "p50_ms": 0.032688,
+        "p95_ms": 0.034770999999999996
+      },
+      "baseline": {
+        "p50_ms": 0.25929399999999997,
+        "p95_ms": 0.285029
+      },
+      "checksum": 477.51145124435425,
+      "clipped_segments": 99,
+      "delta_p50_ms": -0.22660599999999997,
+      "delta_p95_ms": -0.250258,
+      "furthest_idx": 0,
+      "paired_deltas": {
+        "p50_ms": -0.22669499999999998,
+        "p95_ms": -0.22046699999999997
+      },
+      "path_poses": 100,
+      "target_idx": 99,
+      "terminal_waypoint": [
+        4.949999809265137,
+        0.0
+      ]
+    }
+  },
+  "uncached_latency_ms": {
+    "maze_1312": {
+      "ARC-ROUTE": {
+        "p50_ms": 0.072195,
+        "p95_ms": 0.082573
+      },
+      "baseline": {
+        "p50_ms": 0.40041699999999997,
+        "p95_ms": 0.434733
+      },
+      "baseline_window": {
+        "clipped_segments": 107,
+        "furthest_idx": 136,
+        "path_poses": 280,
+        "target_idx": 243,
+        "terminal_waypoint": [
+          5.175000190734863,
+          -3.4749996662139893
+        ]
+      },
+      "checksum": 679.4018697738647,
+      "delta_p50_ms": -0.32822199999999996,
+      "delta_p95_ms": -0.35216,
+      "paired_deltas": {
+        "p50_ms": -0.327621,
+        "p95_ms": -0.312898
+      },
+      "variant_window": {
+        "clipped_segments": 107,
+        "furthest_idx": 106,
+        "path_poses": 280,
+        "target_idx": 213,
+        "terminal_waypoint": [
+          5.175000190734863,
+          -4.974999904632568
+        ]
+      }
+    },
+    "narrow_1043": {
+      "ARC-ROUTE": {
+        "p50_ms": 0.052182,
+        "p95_ms": 0.059154
+      },
+      "baseline": {
+        "p50_ms": 0.09552999999999999,
+        "p95_ms": 0.109815
+      },
+      "baseline_window": {
+        "clipped_segments": 9,
+        "furthest_idx": 33,
+        "path_poses": 43,
+        "target_idx": 42,
+        "terminal_waypoint": [
+          1.340999960899353,
+          -12.093000411987305
+        ]
+      },
+      "checksum": 334.3871581554413,
+      "delta_p50_ms": -0.04334799999999999,
+      "delta_p95_ms": -0.050661,
+      "paired_deltas": {
+        "p50_ms": -0.04310699999999999,
+        "p95_ms": -0.03789699999999999
+      },
+      "variant_window": {
+        "clipped_segments": 9,
+        "furthest_idx": 33,
+        "path_poses": 43,
+        "target_idx": 42,
+        "terminal_waypoint": [
+          1.340999960899353,
+          -12.093000411987305
+        ]
+      }
+    },
+    "open_straight": {
+      "ARC-ROUTE": {
+        "p50_ms": 0.047604999999999995,
+        "p95_ms": 0.052525999999999996
+      },
+      "baseline": {
+        "p50_ms": 0.302204,
+        "p95_ms": 0.32372599999999996
+      },
+      "baseline_window": {
+        "clipped_segments": 69,
+        "furthest_idx": 30,
+        "path_poses": 100,
+        "target_idx": 99,
+        "terminal_waypoint": [
+          4.949999809265137,
+          0.0
+        ]
+      },
+      "checksum": 641.6724538803101,
+      "delta_p50_ms": -0.25459899999999996,
+      "delta_p95_ms": -0.27119999999999994,
+      "paired_deltas": {
+        "p50_ms": -0.254505,
+        "p95_ms": -0.247244
+      },
+      "variant_window": {
+        "clipped_segments": 69,
+        "furthest_idx": 30,
+        "path_poses": 100,
+        "target_idx": 99,
+        "terminal_waypoint": [
+          4.949999809265137,
+          0.0
+        ]
+      }
+    }
+  },
+  "benchmark": {
+    "command": "ROS_DOMAIN_ID=51 taskset -c 0-3 .scratch/arc_route/benchmark ../maze_snapshot_1312.json ../narrow_snapshot_1043.json .scratch/arc_route/final_measurements.json",
+    "rollouts": 900,
+    "poses_per_rollout": 50,
+    "model_dt_s": 0.05,
+    "warmup_pairs": 20,
+    "measured_pairs": 200,
+    "order": "Alternating A/B then B/A per pair",
+    "percentiles": "Nearest rank. Reported delta p50 and p95 are ARC-ROUTE minus baseline percentiles.",
+    "trajectory_point_step": 4,
+    "lookahead_m": 5.5,
+    "seed": 13121043,
+    "latency_rollouts": "Constant forward speed sampled uniformly from [-0.25, 0.60] m/s and yaw rate from [-0.6, 0.6] rad/s.",
+    "timing_scope": "Release scoreRoute calls with identical inputs and pre-filled path validity. Primary timing supplies the closest-pose waypoint as furthest index to hold the window fixed. The additional timing clears only the furthest index before each call.",
+    "cost_breakdown": "Weighted route components come from rescoring with individual weights enabled and taking differences in float scores. Public route scores are cross-checked with guide search bypassed. Combined columns sum the route, measured Terrain25D, and optionally measured Twirling costs."
+  },
+  "design_notes": [
+    "Route progress is the remaining projected arc at the actual terminal pose, divided by max(lookahead_distance, 0.5 m) to preserve the straight-path cost change per meter. Guide progress still averages the configured-stride samples and retains its own scale.",
+    "Both scorers share SIMD projection and distance code. Route scoring merges forward collinear segments within a small numerical tolerance, keeps alignment averaged over the original stride and clipped segments, and keeps the original mean reverse-velocity penalty.",
+    "An empty route-specific furthest-point cache is filled by independent nearest-waypoint matches for each rollout terminal so a stopped rollout cannot inherit a later branch from an earlier rollout. Pre-filled cache entries and the original 5.5 m target selection are honored.",
+    "Prior to the clipped window, terminal progress can use signed projection along the incoming tangent when closer than the clipped route. The heading comes from up to 1.5 m of forward arc starting at the closest waypoint up to the furthest index. The configured 60 degree deadband and 0.50 weight are retained."
+  ],
+  "risks": [
+    "Nearest-segment projection remains ambiguous at intersections and closely spaced branches, especially when a rollout itself crosses the route or a different critic has already supplied a furthest index. The entry tangent extrapolates a straight line and can be approximate when a rollout lies behind a curved clip boundary.",
+    "These are deterministic snapshot rollouts and single-call benchmarks. They do not measure closed-loop recovery, behavior across other bag timestamps, or guide search latency.",
+    "The snapshots supply lethal cells only. Terrain probes use reconstructed hard cells and the configured footprint, with no unrecorded soft costs or dynamic motion-envelope state. Baseline probe totals therefore need not match the live bag analysis."
+  ]
+}

@@ -1,0 +1,26 @@
+Implemented BM-RECT-SOFT in the isolated worktree. `soft_footprint_padding` defaults to `0.0 m`, keeping the full padded footprint hard. With `0.05 m` on the D1M footprint, the critic checks the raw `1.00 × 0.47 m` polygon against occupied cell areas at the actual pose and yaw. Padding overlap and clearance contribute continuous penalties.
+
+The centered pose was feasible and cheaper than either `5 cm` lateral shift in both the `0.80 m` and `1.20 m` corridor tests. A `0.47 m` gap and raw-body corner, edge, and interior contact still returned `1e6` at unit critic weight.
+
+### CPU 8 benchmark
+
+Each workload used 200 measured runs after 20 warmups, with 900 trajectories × 50 steps. Timings include rebuilding the distance field and obstacle bitmask.
+
+| Workload | Hard-only p50 / p95 / max (ms) | Dual-layer p50 / p95 / max (ms) | Collided out of 900 |
+|---|---:|---:|---:|
+| `open_random` | 1.30 / 2.74 / 4.06 | 1.57 / 1.76 / 4.00 | 0 → 0 |
+| `narrow_random` | 4.00 / 7.47 / 13.79 | 8.78 / 10.26 / 14.37 | 542 → 488 |
+| `narrow_corridor_aligned` | 2.10 / 3.98 / 6.82 | 6.43 / 6.55 / 17.93 | 846 → 620 |
+
+Dual-layer scoring made the `−45°` yaw probe feasible at cost `5.146` and plan index `0` feasible at cost `4.824`. The `−60°` yaw probe still returned `1e6`. All 34 pose results matched an independent rectangle–cell intersection check.
+
+**Tests:** The Release build passed. All 153 GoogleTest cases and 38 adapter integration cases passed. The integration rerun held domain 74 by overriding the harness’s automatic domain selection in memory. `cpplint` and `uncrustify` had only pre-existing failures. An explicit `cppcheck` run on the modified files found no issues.
+
+[JSON report](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_bm_soft.json) · [Benchmark source](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_bm_soft/bench_soft.cpp)
+
+```text
+ .../critics/terrain_25d_critic.hpp |   4 +
+ src/critics/terrain_25d_critic.cpp | 464 ++++++++++++++++++++++------
+ test/critics_tests.cpp            | 171 ++++++++++-
+ 3 files changed, 530 insertions(+), 109 deletions(-)
+```

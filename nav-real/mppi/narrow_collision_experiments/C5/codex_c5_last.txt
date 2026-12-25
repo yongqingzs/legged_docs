@@ -1,0 +1,25 @@
+Implemented the C5 five-circle envelope and added hard-obstacle checks at the slice seams. The radius, collision reach, bounds, and distance-field limit all derive from the five-circle geometry.
+
+The isolated Release build passed all functional tests, including the adapter integration test on ROS domain 71. The centered footprint cleared the 0.80 m corridor, and all 16 single-cell probes collided. CTest passed 20 of 22 entries. `cpplint` and `uncrustify` reported the same failures on the baseline. [CTest log](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c5/log/ctest_c5.log)
+
+**Snapshot collision checks**
+
+- **In-place yaw** — `false` at 0°, −10°, −20°, and −30°. `true` at −45° and −60°.
+- **Plan tangent** — `false` at indices 0, 4, 8, 12, 16, 20, 24, 28, 32, and 36. `true` at index 40.
+
+**`score()` latency** for 900 trajectories × 50 steps, with 200 measured runs after 20 warmups. Each call included the distance-field rebuild.
+
+| Costmap | Trajectories | p50 / p95 / max (ms) | Collided |
+|---|---|---:|---:|
+| Open space | Random | 0.691 / 0.830 / 0.852 | 0 / 900 |
+| Open space | Corridor-aligned | 0.687 / 0.705 / 0.724 | 0 / 900 |
+| Narrow snapshot | Random | 1.669 / 1.695 / 1.722 | 670 / 900 |
+| Narrow snapshot | Corridor-aligned | 2.632 / 2.713 / 2.824 | 222 / 900 |
+
+The benchmark used the critic defaults and sampled the straight plan segment for the corridor-aligned workload. [JSON report](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/report_c5.json) · [Benchmark source](/home/jazzy/.gemini/antigravity-cli/brain/5a7557d5-5c3a-4d62-8e16-904297d58930/scratch/exp/ws_c5/bench_c5.cpp)
+
+```text
+ src/critics/terrain_25d_critic.cpp | 23 +++++++++++++--
+ test/critics_tests.cpp             | 57 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 78 insertions(+), 2 deletions(-)
+```
